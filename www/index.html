@@ -34,7 +34,7 @@
         input {
             width: 100%;
             padding: 14px;
-            margin: 16px 0;
+            margin: 12px 0;
             border-radius: 10px;
             border: 1px solid #333344;
             background: #12121a;
@@ -53,7 +53,23 @@
             cursor: pointer;
         }
         button:disabled { opacity: 0.6; }
-        #status { margin-top: 16px; font-size: 13px; color: #ffca28; word-break: break-word; }
+        .btn-sec {
+            margin-top: 12px;
+            padding: 10px;
+            background: #262636;
+            font-size: 12px;
+            font-weight: normal;
+            color: #b0b0c0;
+        }
+        #boxApi {
+            display: none;
+            margin-top: 12px;
+            padding: 12px;
+            background: #12121a;
+            border-radius: 10px;
+            border: 1px solid #2e2e42;
+        }
+        #status { margin-top: 16px; font-size: 13px; color: #ffca28; word-break: break-word; line-height: 1.4; }
         .dl-btn {
             display: block;
             margin-top: 14px;
@@ -78,15 +94,41 @@
 </head>
 <body>
     <div class="card">
-        <h2>IG Downloader v4</h2>
+        <h2>IG Downloader v5</h2>
         <p>Bagikan langsung dari Instagram ke aplikasi ini, atau tempel tautannya di bawah:</p>
         <input type="text" id="igUrl" placeholder="https://www.instagram.com/reel/...">
         <button id="btnProses" onclick="cariVideo()">Cari Video</button>
         <div id="status"></div>
         <div id="hasil"></div>
+
+        <button class="btn-sec" onclick="toggleApiBox()">⚙️ Pengaturan RapidAPI Key (Cadangan)</button>
+        <div id="boxApi">
+            <input type="text" id="rapidKeyInput" placeholder="Tempel X-RapidAPI-Key di sini...">
+            <button class="dl-btn" style="margin-top:4px; padding:10px;" onclick="simpanApiKey()">Simpan Kunci</button>
+        </div>
     </div>
 
     <script>
+        // Muat RapidAPI Key jika pernah disimpan
+        window.addEventListener('DOMContentLoaded', function () {
+            const savedKey = localStorage.getItem('ig_rapidapi_key') || '';
+            document.getElementById('rapidKeyInput').value = savedKey;
+        });
+
+        function toggleApiBox() {
+            const box = document.getElementById('boxApi');
+            box.style.display = box.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function simpanApiKey() {
+            const val = document.getElementById('rapidKeyInput').value.trim();
+            localStorage.setItem('ig_rapidapi_key', val);
+            const status = document.getElementById('status');
+            status.style.color = '#00e676';
+            status.innerText = val ? 'RapidAPI Key tersimpan!' : 'RapidAPI Key dihapus.';
+            document.getElementById('boxApi').style.display = 'none';
+        }
+
         document.addEventListener('deviceready', function () {
             if (window.plugins && window.plugins.intentShim) {
                 window.plugins.intentShim.getIntent(function (intent) {
@@ -110,14 +152,46 @@
             }
         }
 
-        async function parseAman(response) {
-            const teks = await response.text();
-            if (!teks || !teks.trim()) return null;
+        async function fetchDenganTimeout(url, options, ms) {
+            const controller = new AbortController();
+            const id = setTimeout(() => controller.abort(), ms || 10000);
             try {
-                return JSON.parse(teks);
-            } catch (e) {
-                return null;
+                const res = await fetch(url, { ...options, signal: controller.signal });
+                clearTimeout(id);
+                return res;
+            } catch (err) {
+                clearTimeout(id);
+                throw err;
             }
+        }
+
+        // Pemindai otomatis: mencari URL video di dalam struktur JSON apa pun
+        function ekstrakLinkVideo(data) {
+            let kandidatVideo = null;
+            let kandidatUmum = null;
+
+            function telusuri(node) {
+                if (!node || kandidatVideo) return;
+                if (typeof node === 'string') {
+                    const s = node.trim();
+                    if (!s.startsWith('http')) return;
+                    if (s.includes('instagram.com/reel/') || s.includes('instagram.com/p/')) return;
+                    if (/\.(jpg|jpeg|png|webp)(\?|$)/i.test(s)) return;
+
+                    if (/\.mp4(\?|$)/i.test(s) || s.includes('cdninstagram.com') || s.includes('fbcdn.net')) {
+                        kandidatVideo = s;
+                    } else if (!kandidatUmum && (s.includes('download') || s.includes('video') || s.includes('media') || s.includes('cdn'))) {
+                        kandidatUmum = s;
+                    }
+                } else if (Array.isArray(node)) {
+                    for (let i = 0; i < node.length; i++) telusuri(node[i]);
+                } else if (typeof node === 'object') {
+                    for (const key in node) telusuri(node[key]);
+                }
+            }
+
+            telusuri(data);
+            return kandidatVideo || kandidatUmum;
         }
 
         async function cariVideo() {
@@ -140,36 +214,73 @@
             status.innerText = 'Sedang mencari video dari Instagram...';
 
             let videoUrl = null;
+            let logError = [];
 
-            // JALUR 1: API Ekstraktor TikWM / Multi-Platform
-            try {
-                const res1 = await fetch('https://api.ryzendesu.vip/api/downloader/igdl?url=' + encodeURIComponent(cleanUrl));
-                const data1 = await parseAman(res1);
-                if (data1 && data1.data && data1.data.length > 0) {
-                    videoUrl = data1.data[0].url;
-                }
-            } catch (e) {}
-
-            // JALUR 2: API Cadangan Siputzx
-            if (!videoUrl) {
+            // JALUR 0: RapidAPI Key (Jika pengguna sudah menyimpannya di pengaturan)
+            const rapidKey = (localStorage.getItem('ig_rapidapi_key') || '').trim();
+            if (rapidKey && !videoUrl) {
                 try {
-                    const res2 = await fetch('https://api.siputzx.my.id/api/d/igdl?url=' + encodeURIComponent(cleanUrl));
-                    const data2 = await parseAman(res2);
-                    if (data2 && data2.data && data2.data.length > 0) {
-                        videoUrl = data2.data[0].url;
-                    }
-                } catch (e) {}
+                    status.innerText = 'Mencoba jalur RapidAPI...';
+                    const rRes = await fetchDenganTimeout(
+                        'https://instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com/get-info-rapidapi?url=' + encodeURIComponent(cleanUrl),
+                        {
+                            method: 'GET',
+                            headers: {
+                                'x-rapidapi-key': rapidKey,
+                                'x-rapidapi-host': 'instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com'
+                            }
+                        },
+                        12000
+                    );
+                    const rData = await rRes.json();
+                    videoUrl = ekstrakLinkVideo(rData);
+                    if (!videoUrl) logError.push('RapidAPI: link kosong');
+                } catch (e) {
+                    logError.push('RapidAPI: ' + e.message);
+                }
             }
 
-            // JALUR 3: API Cadangan Agatz
-            if (!videoUrl) {
+            // JALUR 1: Server Cobalt Publik
+            const cobaltNodes = [
+                'https://cobalt-api.kwiatekmiki.com/',
+                'https://cobalt-backend.canine.tools/',
+                'https://api.cobalt.best/'
+            ];
+            for (let i = 0; i < cobaltNodes.length && !videoUrl; i++) {
                 try {
-                    const res3 = await fetch('https://api.agatz.xyz/api/instagram?url=' + encodeURIComponent(cleanUrl));
-                    const data3 = await parseAman(res3);
-                    if (data3 && data3.data && data3.data.length > 0) {
-                        videoUrl = data3.data[0].url;
-                    }
-                } catch (e) {}
+                    status.innerText = `Mencoba server jalur ${i + 1}...`;
+                    const res = await fetchDenganTimeout(cobaltNodes[i], {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ url: cleanUrl, videoQuality: '1080' })
+                    }, 9000);
+                    const data = await res.json();
+                    videoUrl = ekstrakLinkVideo(data);
+                    if (!videoUrl) logError.push(`S${i + 1}: ${data?.error?.code || 'kosong'}`);
+                } catch (e) {
+                    logError.push(`S${i + 1}: ${e.name === 'AbortError' ? 'timeout' : 'blokir/offline'}`);
+                }
+            }
+
+            // JALUR 2: Server REST Ekstraktor Publik
+            const restNodes = [
+                'https://api.vreden.my.id/api/igdownload?url=' + encodeURIComponent(cleanUrl),
+                'https://api.siputzx.my.id/api/d/igdl?url=' + encodeURIComponent(cleanUrl),
+                'https://api.ryzendesu.vip/api/downloader/igdl?url=' + encodeURIComponent(cleanUrl)
+            ];
+            for (let j = 0; j < restNodes.length && !videoUrl; j++) {
+                try {
+                    status.innerText = `Mencoba server cadangan ${j + 1}...`;
+                    const res = await fetchDenganTimeout(restNodes[j], { method: 'GET' }, 9000);
+                    const data = await res.json();
+                    videoUrl = ekstrakLinkVideo(data);
+                    if (!videoUrl) logError.push(`C${j + 1}: kosong`);
+                } catch (e) {
+                    logError.push(`C${j + 1}: ${e.name === 'AbortError' ? 'timeout' : 'blokir/offline'}`);
+                }
             }
 
             if (videoUrl) {
@@ -178,7 +289,7 @@
                 tampilkanKartuDownload(videoUrl, 'IG_Video_' + Date.now() + '.mp4', true);
             } else {
                 status.style.color = '#ff5252';
-                status.innerText = 'Semua server gratis sedang sibuk atau akun bersifat privat. Coba beberapa saat lagi.';
+                status.innerText = 'Gagal menarik video (' + logError.slice(0, 3).join(', ') + '). Pastikan akun publik atau isi RapidAPI Key di bawah.';
             }
 
             btn.disabled = false;
