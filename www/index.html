@@ -3,28 +3,133 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Downloader</title>
+    <title>IG Video & Reels Downloader</title>
     <style>
-        body { font-family: sans-serif; padding: 20px; background: #121212; color: #fff; text-align: center; }
-        input { width: 90%; padding: 12px; margin: 15px 0; border-radius: 8px; border: none; }
-        button { padding: 12px 24px; background: #00c853; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 24px 16px;
+            background: #0f0f13;
+            color: #ffffff;
+            text-align: center;
+            margin: 0;
+        }
+        .card {
+            max-width: 420px;
+            margin: 0 auto;
+            background: #1a1a24;
+            padding: 24px 20px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+        h2 {
+            margin-top: 0;
+            background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 24px;
+        }
+        p { color: #a0a0b0; font-size: 14px; line-height: 1.5; }
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 16px 0;
+            border-radius: 10px;
+            border: 1px solid #333344;
+            background: #12121a;
+            color: #fff;
+            font-size: 14px;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(45deg, #dc2743, #bc1888);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:disabled { opacity: 0.6; }
+        #status { margin-top: 16px; font-size: 13px; color: #ffca28; }
+        .result-btn {
+            display: inline-block;
+            margin-top: 14px;
+            padding: 12px 20px;
+            background: #00c853;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: bold;
+            width: 100%;
+        }
     </style>
 </head>
 <body>
-    <h2>Fast Downloader</h2>
-    <p>Masukkan tautan file atau video di bawah ini:</p>
-    <input type="text" id="urlInput" placeholder="https://contoh.com/file.mp4">
-    <br>
-    <button onclick="downloadFile()">Download Sekarang</button>
+    <div class="card">
+        <h2>IG Reels & Video Downloader</h2>
+        <p>Tempel tautan Reels atau Postingan Instagram publik di bawah ini:</p>
+        <input type="text" id="igUrl" placeholder="https://www.instagram.com/reel/...">
+        <button id="btnProses" onclick="prosesIG()">Ambil Video</button>
+        <div id="status"></div>
+        <div id="hasil"></div>
+    </div>
 
     <script>
-        function downloadFile() {
-            const url = document.getElementById('urlInput').value;
-            if (!url) {
-                alert("Masukkan URL terlebih dahulu!");
+        async function prosesIG() {
+            const url = document.getElementById('igUrl').value.trim();
+            const status = document.getElementById('status');
+            const hasil = document.getElementById('hasil');
+            const btn = document.getElementById('btnProses');
+
+            hasil.innerHTML = '';
+
+            if (!url || !url.includes('instagram.com')) {
+                status.style.color = '#ff5252';
+                status.innerText = 'Masukkan tautan Instagram yang valid!';
                 return;
             }
-            window.open(url, '_system');
+
+            btn.disabled = true;
+            status.style.color = '#ffca28';
+            status.innerText = 'Sedang memproses tautan Instagram...';
+
+            try {
+                // Menggunakan endpoint publik Cobalt API
+                const response = await fetch('https://api.cobalt.tools/', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        videoQuality: '1080'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.url) {
+                    status.style.color = '#00e676';
+                    status.innerText = 'Video berhasil ditemukan!';
+                    hasil.innerHTML = `<a class="result-btn" href="#" onclick="window.open('${data.url}', '_system')">Download Video (MP4)</a>`;
+                } else if (data.picker && data.picker.length > 0) {
+                    status.style.color = '#00e676';
+                    status.innerText = `Ditemukan ${data.picker.length} media (Carousel):`;
+                    data.picker.forEach((item, index) => {
+                        hasil.innerHTML += `<a class="result-btn" href="#" onclick="window.open('${item.url}', '_system')">Download Media #${index + 1}</a>`;
+                    });
+                } else {
+                    throw new Error(data.error?.code || 'Gagal mengambil media. Pastikan akun tidak private.');
+                }
+            } catch (err) {
+                status.style.color = '#ff5252';
+                status.innerText = 'Gagal memproses: ' + err.message;
+            } finally {
+                btn.disabled = false;
+            }
         }
     </script>
 </body>
