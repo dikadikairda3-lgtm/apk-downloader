@@ -87,13 +87,13 @@
     </div>
 
     <script>
-        // 1. Tangkap otomatis saat pengguna menekan "Share / Bagikan" dari Instagram
         document.addEventListener('deviceready', function () {
-            if (window.plugins && window.plugins.intent) {
-                window.plugins.intent.getCordovaIntent(function (intent) {
+            if (window.plugins && window.plugins.intentShim) {
+                window.plugins.intentShim.getIntent(function (intent) {
                     cekDanProsesIntent(intent);
-                });
-                window.plugins.intent.setNewIntentHandler(function (intent) {
+                }, function () {});
+
+                window.plugins.intentShim.onIntent(function (intent) {
                     cekDanProsesIntent(intent);
                 });
             }
@@ -105,12 +105,11 @@
                 const match = teksShare.match(/https?:\/\/[^\s]+instagram\.com[^\s]*/i);
                 if (match && match[0]) {
                     document.getElementById('igUrl').value = match[0];
-                    cariVideo(); // Otomatis langsung cari begitu dibuka dari Share IG
+                    cariVideo();
                 }
             }
         }
 
-        // 2. Ekstrak link video asli dari tautan Instagram
         async function cariVideo() {
             const rawUrl = document.getElementById('igUrl').value.trim();
             const status = document.getElementById('status');
@@ -181,68 +180,69 @@
             btnDl.className = 'dl-btn';
             btnDl.innerText = 'Download Sekarang';
             btnDl.onclick = function () {
-                simpanLangsungDiApk(mediaUrl, fileName, btnDl);
+                unduhLangsung(mediaUrl, fileName, btnDl);
             };
             hasil.appendChild(btnDl);
         }
 
-        // 3. Unduh langsung ke folder Download HP di dalam APK (tanpa keluar ke browser/search engine)
-        async function simpanLangsungDiApk(fileUrl, fileName, btnEl) {
+        async function unduhLangsung(fileUrl, fileName, btnEl) {
             const status = document.getElementById('status');
             btnEl.disabled = true;
             btnEl.innerText = 'Sedang Mengunduh...';
             status.style.color = '#ffca28';
             status.innerText = 'Menyimpan file ke folder Download HP...';
 
-            // Jika plugin Cordova FileTransfer tersedia (di dalam APK)
-            if (window.FileTransfer && window.cordova && cordova.file) {
-                const fileTransfer = new FileTransfer();
-                const targetPath = cordova.file.externalRootDirectory + 'Download/' + fileName;
-
-                fileTransfer.download(
-                    encodeURI(fileUrl),
-                    targetPath,
-                    function (entry) {
-                        status.style.color = '#00e676';
-                        status.innerText = 'Berhasil tersimpan di folder Download: ' + fileName;
-                        btnEl.innerText = 'Tersimpan ✓';
-                    },
-                    function (error) {
-                        // Fallback ke fetch blob jika path storage dibatasi Android 13+
-                        unduhViaBlob(fileUrl, fileName, btnEl);
-                    },
-                    true
-                );
-            } else {
-                unduhViaBlob(fileUrl, fileName, btnEl);
-            }
-        }
-
-        async function unduhViaBlob(fileUrl, fileName, btnEl) {
-            const status = document.getElementById('status');
             try {
                 const res = await fetch(fileUrl);
                 if (!res.ok) throw new Error('Gagal menarik aliran file');
                 const blob = await res.blob();
-                const blobUrl = URL.createObjectURL(blob);
 
-                const a = document.createElement('a');
-                a.href = blobUrl;
-                a.download = fileName;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-
-                status.style.color = '#00e676';
-                status.innerText = 'Unduhan selesai! Cek folder Download di HP kamu.';
-                btnEl.innerText = 'Tersimpan ✓';
+                if (window.cordova && cordova.file) {
+                    const dirPath = cordova.file.externalRootDirectory + 'Download/';
+                    window.resolveLocalFileSystemURL(dirPath, function (dirEntry) {
+                        dirEntry.getFile(fileName, { create: true, exclusive: false }, function (fileEntry) {
+                            fileEntry.createWriter(function (fileWriter) {
+                                fileWriter.onwriteend = function () {
+                                    status.style.color = '#00e676';
+                                    status.innerText = 'Berhasil tersimpan di folder Download: ' + fileName;
+                                    btnEl.innerText = 'Tersimpan ✓';
+                                };
+                                fileWriter.onerror = function () {
+                                    unduhViaBlob(blob, fileName, btnEl);
+                                };
+                                fileWriter.write(blob);
+                            });
+                        }, function () {
+                            unduhViaBlob(blob, fileName, btnEl);
+                        });
+                    }, function () {
+                        unduhViaBlob(blob, fileName, btnEl);
+                    });
+                } else {
+                    unduhViaBlob(blob, fileName, btnEl);
+                }
             } catch (e) {
                 status.style.color = '#ff5252';
                 status.innerText = 'Gagal menyimpan file: ' + e.message;
                 btnEl.disabled = false;
                 btnEl.innerText = 'Coba Download Lagi';
             }
+        }
+
+        function unduhViaBlob(blob, fileName, btnEl) {
+            const status = document.getElementById('status');
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+
+            status.style.color = '#00e676';
+            status.innerText = 'Unduhan selesai! Cek folder Download di HP kamu.';
+            btnEl.innerText = 'Tersimpan ✓';
         }
     </script>
 </body>
