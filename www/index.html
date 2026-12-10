@@ -78,7 +78,7 @@
 </head>
 <body>
     <div class="card">
-        <h2>IG Reels & Video Downloader</h2>
+        <h2>IG Downloader v3</h2>
         <p>Bagikan langsung dari Instagram ke aplikasi ini, atau tempel tautannya di bawah:</p>
         <input type="text" id="igUrl" placeholder="https://www.instagram.com/reel/...">
         <button id="btnProses" onclick="cariVideo()">Cari Video</button>
@@ -87,13 +87,6 @@
     </div>
 
     <script>
-        const SERVER_LIST = [
-            'https://cobalt-api.kwiatekmiki.com/',
-            'https://cobalt-backend.canine.tools/',
-            'https://api.cobalt.best/',
-            'https://capi.3kh0.net/'
-        ];
-
         document.addEventListener('deviceready', function () {
             if (window.plugins && window.plugins.intentShim) {
                 window.plugins.intentShim.getIntent(function (intent) {
@@ -117,43 +110,6 @@
             }
         }
 
-        async function cobaAmbilDariServer(cleanUrl) {
-            let lastError = 'Semua server publik sedang sibuk.';
-            for (let i = 0; i < SERVER_LIST.length; i++) {
-                const endpoint = SERVER_LIST[i];
-                try {
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 12000);
-
-                    const response = await fetch(endpoint, {
-                        method: 'POST',
-                        headers: {
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            url: cleanUrl,
-                            videoQuality: '1080'
-                        }),
-                        signal: controller.signal
-                    });
-
-                    clearTimeout(timeoutId);
-                    const data = await response.json();
-
-                    if (data && (data.url || (data.picker && data.picker.length > 0))) {
-                        return data;
-                    }
-                    if (data && data.error) {
-                        lastError = data.error.code || lastError;
-                    }
-                } catch (e) {
-                    lastError = e.message;
-                }
-            }
-            throw new Error(lastError);
-        }
-
         async function cariVideo() {
             const rawUrl = document.getElementById('igUrl').value.trim();
             const status = document.getElementById('status');
@@ -174,19 +130,22 @@
             status.innerText = 'Sedang mencari video dari Instagram...';
 
             try {
-                const data = await cobaAmbilDariServer(cleanUrl);
+                // Jalur 1: API Ekstraktor Terbuka (vkrdownloader)
+                const res = await fetch(`https://vkrdownloader.xyz/server/?api_key=vkrdownloader&vkr=${encodeURIComponent(cleanUrl)}`);
+                const data = await res.json();
 
-                if (data.url) {
+                let videoUrl = null;
+                if (data && data.data && data.data.downloads && data.data.downloads.length > 0) {
+                    const mp4Item = data.data.downloads.find(d => d.format_id && d.format_id.includes('mp4')) || data.data.downloads[0];
+                    videoUrl = mp4Item.url;
+                }
+
+                if (videoUrl) {
                     status.style.color = '#00e676';
                     status.innerText = 'Video siap! Ketuk tombol hijau di bawah untuk mengunduh:';
-                    tampilkanKartuDownload(data.url, 'IG_Video_' + Date.now() + '.mp4', true);
-                } else if (data.picker && data.picker.length > 0) {
-                    status.style.color = '#00e676';
-                    status.innerText = `Ditemukan ${data.picker.length} media:`;
-                    data.picker.forEach((item, idx) => {
-                        const ext = item.type === 'photo' ? '.jpg' : '.mp4';
-                        tampilkanKartuDownload(item.url, `IG_Media_${idx + 1}_${Date.now()}${ext}`, false);
-                    });
+                    tampilkanKartuDownload(videoUrl, 'IG_Video_' + Date.now() + '.mp4', true);
+                } else {
+                    throw new Error('Video tidak ditemukan atau akun bersifat privat.');
                 }
             } catch (err) {
                 status.style.color = '#ff5252';
