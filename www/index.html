@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Downloader</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #121212; color: #fff; text-align: center; }
+        input { width: 90%; padding: 12px; margin: 15px 0; border-radius: 8px; border: none; }
+        button { padding: 12px 24px; background: #00c853; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h2>Fast Downloader</h2>
+    <p>Masukkan tautan file atau video di bawah ini:</p>
+    <input type="text" id="urlInput" placeholder="https://contoh.com/file.mp4">
+    <br>
+    <button onclick="downloadFile()">Download Sekarang</button>
+
+    <script>
+        function downloadFile() {
+            const url = document.getElementById('urlInput').value;
+            if (!url) {
+                alert("Masukkan URL terlebih dahulu!");
+                return;
+            }
+            window.open(url, '_system');
+        }
+    </script>
+</body>
+</html>
