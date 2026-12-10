@@ -78,7 +78,7 @@
 </head>
 <body>
     <div class="card">
-        <h2>IG Downloader v3</h2>
+        <h2>IG Downloader v4</h2>
         <p>Bagikan langsung dari Instagram ke aplikasi ini, atau tempel tautannya di bawah:</p>
         <input type="text" id="igUrl" placeholder="https://www.instagram.com/reel/...">
         <button id="btnProses" onclick="cariVideo()">Cari Video</button>
@@ -110,6 +110,16 @@
             }
         }
 
+        async function parseAman(response) {
+            const teks = await response.text();
+            if (!teks || !teks.trim()) return null;
+            try {
+                return JSON.parse(teks);
+            } catch (e) {
+                return null;
+            }
+        }
+
         async function cariVideo() {
             const rawUrl = document.getElementById('igUrl').value.trim();
             const status = document.getElementById('status');
@@ -129,30 +139,49 @@
             status.style.color = '#ffca28';
             status.innerText = 'Sedang mencari video dari Instagram...';
 
+            let videoUrl = null;
+
+            // JALUR 1: API Ekstraktor TikWM / Multi-Platform
             try {
-                // Jalur 1: API Ekstraktor Terbuka (vkrdownloader)
-                const res = await fetch(`https://vkrdownloader.xyz/server/?api_key=vkrdownloader&vkr=${encodeURIComponent(cleanUrl)}`);
-                const data = await res.json();
-
-                let videoUrl = null;
-                if (data && data.data && data.data.downloads && data.data.downloads.length > 0) {
-                    const mp4Item = data.data.downloads.find(d => d.format_id && d.format_id.includes('mp4')) || data.data.downloads[0];
-                    videoUrl = mp4Item.url;
+                const res1 = await fetch('https://api.ryzendesu.vip/api/downloader/igdl?url=' + encodeURIComponent(cleanUrl));
+                const data1 = await parseAman(res1);
+                if (data1 && data1.data && data1.data.length > 0) {
+                    videoUrl = data1.data[0].url;
                 }
+            } catch (e) {}
 
-                if (videoUrl) {
-                    status.style.color = '#00e676';
-                    status.innerText = 'Video siap! Ketuk tombol hijau di bawah untuk mengunduh:';
-                    tampilkanKartuDownload(videoUrl, 'IG_Video_' + Date.now() + '.mp4', true);
-                } else {
-                    throw new Error('Video tidak ditemukan atau akun bersifat privat.');
-                }
-            } catch (err) {
-                status.style.color = '#ff5252';
-                status.innerText = 'Gagal: ' + err.message;
-            } finally {
-                btn.disabled = false;
+            // JALUR 2: API Cadangan Siputzx
+            if (!videoUrl) {
+                try {
+                    const res2 = await fetch('https://api.siputzx.my.id/api/d/igdl?url=' + encodeURIComponent(cleanUrl));
+                    const data2 = await parseAman(res2);
+                    if (data2 && data2.data && data2.data.length > 0) {
+                        videoUrl = data2.data[0].url;
+                    }
+                } catch (e) {}
             }
+
+            // JALUR 3: API Cadangan Agatz
+            if (!videoUrl) {
+                try {
+                    const res3 = await fetch('https://api.agatz.xyz/api/instagram?url=' + encodeURIComponent(cleanUrl));
+                    const data3 = await parseAman(res3);
+                    if (data3 && data3.data && data3.data.length > 0) {
+                        videoUrl = data3.data[0].url;
+                    }
+                } catch (e) {}
+            }
+
+            if (videoUrl) {
+                status.style.color = '#00e676';
+                status.innerText = 'Video siap! Ketuk tombol hijau di bawah untuk mengunduh:';
+                tampilkanKartuDownload(videoUrl, 'IG_Video_' + Date.now() + '.mp4', true);
+            } else {
+                status.style.color = '#ff5252';
+                status.innerText = 'Semua server gratis sedang sibuk atau akun bersifat privat. Coba beberapa saat lagi.';
+            }
+
+            btn.disabled = false;
         }
 
         function tampilkanKartuDownload(mediaUrl, fileName, showPreview) {
