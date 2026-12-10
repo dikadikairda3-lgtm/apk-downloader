@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IG Video & Reels Downloader</title>
+    <title>IG Downloader</title>
+    <script type="text/javascript" src="cordova.js"></script>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -52,51 +53,84 @@
             cursor: pointer;
         }
         button:disabled { opacity: 0.6; }
-        #status { margin-top: 16px; font-size: 13px; color: #ffca28; }
-        .result-btn {
-            display: inline-block;
+        #status { margin-top: 16px; font-size: 13px; color: #ffca28; word-break: break-word; }
+        .dl-btn {
+            display: block;
             margin-top: 14px;
-            padding: 12px 20px;
+            padding: 14px 20px;
             background: #00c853;
             color: #fff;
-            text-decoration: none;
+            border: none;
             border-radius: 10px;
+            font-size: 15px;
             font-weight: bold;
             width: 100%;
+            cursor: pointer;
+        }
+        video {
+            width: 100%;
+            max-height: 280px;
+            margin-top: 14px;
+            border-radius: 10px;
+            background: #000;
         }
     </style>
 </head>
 <body>
     <div class="card">
         <h2>IG Reels & Video Downloader</h2>
-        <p>Tempel tautan Reels atau Postingan Instagram publik di bawah ini:</p>
+        <p>Bagikan langsung dari Instagram ke aplikasi ini, atau tempel tautannya di bawah:</p>
         <input type="text" id="igUrl" placeholder="https://www.instagram.com/reel/...">
-        <button id="btnProses" onclick="prosesIG()">Ambil Video</button>
+        <button id="btnProses" onclick="cariVideo()">Cari Video</button>
         <div id="status"></div>
         <div id="hasil"></div>
     </div>
 
     <script>
-        async function prosesIG() {
-            const url = document.getElementById('igUrl').value.trim();
+        // 1. Tangkap otomatis saat pengguna menekan "Share / Bagikan" dari Instagram
+        document.addEventListener('deviceready', function () {
+            if (window.plugins && window.plugins.intent) {
+                window.plugins.intent.getCordovaIntent(function (intent) {
+                    cekDanProsesIntent(intent);
+                });
+                window.plugins.intent.setNewIntentHandler(function (intent) {
+                    cekDanProsesIntent(intent);
+                });
+            }
+        }, false);
+
+        function cekDanProsesIntent(intent) {
+            if (intent && intent.extras) {
+                const teksShare = intent.extras['android.intent.extra.TEXT'] || '';
+                const match = teksShare.match(/https?:\/\/[^\s]+instagram\.com[^\s]*/i);
+                if (match && match[0]) {
+                    document.getElementById('igUrl').value = match[0];
+                    cariVideo(); // Otomatis langsung cari begitu dibuka dari Share IG
+                }
+            }
+        }
+
+        // 2. Ekstrak link video asli dari tautan Instagram
+        async function cariVideo() {
+            const rawUrl = document.getElementById('igUrl').value.trim();
             const status = document.getElementById('status');
             const hasil = document.getElementById('hasil');
             const btn = document.getElementById('btnProses');
 
             hasil.innerHTML = '';
 
-            if (!url || !url.includes('instagram.com')) {
+            if (!rawUrl || !rawUrl.includes('instagram.com')) {
                 status.style.color = '#ff5252';
-                status.innerText = 'Masukkan tautan Instagram yang valid!';
+                status.innerText = 'Tautan Instagram tidak valid!';
                 return;
             }
 
+            const cleanUrl = rawUrl.split('?')[0];
             btn.disabled = true;
             status.style.color = '#ffca28';
-            status.innerText = 'Sedang memproses tautan Instagram...';
+            status.innerText = 'Sedang mencari video dari Instagram...';
 
             try {
-                // Menggunakan endpoint publik Cobalt API
                 const response = await fetch('https://api.cobalt.tools/', {
                     method: 'POST',
                     headers: {
@@ -104,7 +138,7 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        url: url,
+                        url: cleanUrl,
                         videoQuality: '1080'
                     })
                 });
@@ -113,22 +147,101 @@
 
                 if (data.url) {
                     status.style.color = '#00e676';
-                    status.innerText = 'Video berhasil ditemukan!';
-                    hasil.innerHTML = `<a class="result-btn" href="#" onclick="window.open('${data.url}', '_system')">Download Video (MP4)</a>`;
+                    status.innerText = 'Video siap! Ketuk tombol hijau di bawah untuk mengunduh:';
+                    tampilkanKartuDownload(data.url, 'IG_Video_' + Date.now() + '.mp4', true);
                 } else if (data.picker && data.picker.length > 0) {
                     status.style.color = '#00e676';
-                    status.innerText = `Ditemukan ${data.picker.length} media (Carousel):`;
-                    data.picker.forEach((item, index) => {
-                        hasil.innerHTML += `<a class="result-btn" href="#" onclick="window.open('${item.url}', '_system')">Download Media #${index + 1}</a>`;
+                    status.innerText = `Ditemukan ${data.picker.length} media:`;
+                    data.picker.forEach((item, idx) => {
+                        const ext = item.type === 'photo' ? '.jpg' : '.mp4';
+                        tampilkanKartuDownload(item.url, `IG_Media_${idx + 1}_${Date.now()}${ext}`, false);
                     });
                 } else {
-                    throw new Error(data.error?.code || 'Gagal mengambil media. Pastikan akun tidak private.');
+                    throw new Error(data.error?.code || 'Server tidak merespons (pastikan akun publik).');
                 }
             } catch (err) {
                 status.style.color = '#ff5252';
-                status.innerText = 'Gagal memproses: ' + err.message;
+                status.innerText = 'Gagal: ' + err.message;
             } finally {
                 btn.disabled = false;
+            }
+        }
+
+        function tampilkanKartuDownload(mediaUrl, fileName, showPreview) {
+            const hasil = document.getElementById('hasil');
+            if (showPreview) {
+                const vid = document.createElement('video');
+                vid.src = mediaUrl;
+                vid.controls = true;
+                vid.playsInline = true;
+                hasil.appendChild(vid);
+            }
+
+            const btnDl = document.createElement('button');
+            btnDl.className = 'dl-btn';
+            btnDl.innerText = 'Download Sekarang';
+            btnDl.onclick = function () {
+                simpanLangsungDiApk(mediaUrl, fileName, btnDl);
+            };
+            hasil.appendChild(btnDl);
+        }
+
+        // 3. Unduh langsung ke folder Download HP di dalam APK (tanpa keluar ke browser/search engine)
+        async function simpanLangsungDiApk(fileUrl, fileName, btnEl) {
+            const status = document.getElementById('status');
+            btnEl.disabled = true;
+            btnEl.innerText = 'Sedang Mengunduh...';
+            status.style.color = '#ffca28';
+            status.innerText = 'Menyimpan file ke folder Download HP...';
+
+            // Jika plugin Cordova FileTransfer tersedia (di dalam APK)
+            if (window.FileTransfer && window.cordova && cordova.file) {
+                const fileTransfer = new FileTransfer();
+                const targetPath = cordova.file.externalRootDirectory + 'Download/' + fileName;
+
+                fileTransfer.download(
+                    encodeURI(fileUrl),
+                    targetPath,
+                    function (entry) {
+                        status.style.color = '#00e676';
+                        status.innerText = 'Berhasil tersimpan di folder Download: ' + fileName;
+                        btnEl.innerText = 'Tersimpan ✓';
+                    },
+                    function (error) {
+                        // Fallback ke fetch blob jika path storage dibatasi Android 13+
+                        unduhViaBlob(fileUrl, fileName, btnEl);
+                    },
+                    true
+                );
+            } else {
+                unduhViaBlob(fileUrl, fileName, btnEl);
+            }
+        }
+
+        async function unduhViaBlob(fileUrl, fileName, btnEl) {
+            const status = document.getElementById('status');
+            try {
+                const res = await fetch(fileUrl);
+                if (!res.ok) throw new Error('Gagal menarik aliran file');
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+
+                status.style.color = '#00e676';
+                status.innerText = 'Unduhan selesai! Cek folder Download di HP kamu.';
+                btnEl.innerText = 'Tersimpan ✓';
+            } catch (e) {
+                status.style.color = '#ff5252';
+                status.innerText = 'Gagal menyimpan file: ' + e.message;
+                btnEl.disabled = false;
+                btnEl.innerText = 'Coba Download Lagi';
             }
         }
     </script>
