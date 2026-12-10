@@ -1,0 +1,14 @@
+{
+  "name": "my-downloader-app",
+  "displayName": "My Downloader",
+  "version": "1.0.0",
+  "description": "Aplikasi Downloader Android",
+  "main": "index.js",
+  "dependencies": {
+    "cordova-android": "^13.0.0",
+    "cordova-plugin-inappbrowser": "^6.0.0"
+  },
+  "devDependencies": {
+    "cordova": "^12.0.0"
+  }
+}
