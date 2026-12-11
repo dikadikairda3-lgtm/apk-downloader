@@ -1,8 +1,8 @@
 {
   "name": "my-downloader-app",
-  "displayName": "IG Downloader",
+  "displayName": "InSaver",
   "version": "1.0.0",
-  "description": "Aplikasi Instagram Downloader Android",
+  "description": "Aplikasi Instagram Downloader Tanpa Login",
   "main": "index.js",
   "dependencies": {
     "cordova-android": "^13.0.0",
