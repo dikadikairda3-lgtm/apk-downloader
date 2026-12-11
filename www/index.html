@@ -2,751 +2,832 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IG Downloader v12</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>InSaver</title>
     <script type="text/javascript" src="cordova.js"></script>
     <style>
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            padding: 20px 16px;
-            background: #0f0f13;
-            color: #ffffff;
-            text-align: center;
             margin: 0;
+            padding: 0;
+            background: #121214;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
-        .card {
-            max-width: 420px;
-            margin: 0 auto;
-            background: #1a1a24;
-            padding: 22px 18px;
-            border-radius: 16px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-        }
-        h2 {
-            margin: 0 0 8px 0;
-            background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            font-size: 24px;
-        }
-        p { color: #a0a0b0; font-size: 13px; line-height: 1.5; margin: 6px 0 14px; }
-        .login-bar {
+        .topbar {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            background: #12121a;
-            border: 1px solid #2e2e42;
-            padding: 10px 12px;
-            border-radius: 10px;
-            margin-bottom: 14px;
-            font-size: 12px;
+            padding: 16px 18px;
+            background: #161619;
+            border-bottom: 1px solid #222228;
         }
-        .badge-off { color: #ff5252; font-weight: bold; }
-        .badge-on { color: #00e676; font-weight: bold; }
-        .btn-login {
-            width: auto;
-            padding: 8px 14px;
-            font-size: 12px;
-            border-radius: 8px;
-            background: #2b2b3d;
-            color: #fff;
-            border: 1px solid #44445e;
-            cursor: pointer;
-            font-weight: bold;
+        .brand {
+            font-size: 22px;
+            font-weight: 800;
+            font-style: italic;
+            letter-spacing: -0.5px;
+            background: linear-gradient(45deg, #ff5e7e, #ff2a5f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
-        input {
-            width: 100%;
-            padding: 14px;
-            margin: 8px 0 12px;
-            border-radius: 10px;
-            border: 1px solid #333344;
-            background: #12121a;
-            color: #fff;
-            font-size: 14px;
+        .badge-free {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: rgba(0, 230, 118, 0.12);
+            color: #00e676;
+            border: 1px solid rgba(0, 230, 118, 0.35);
         }
-        .btn-main {
-            width: 100%;
-            padding: 14px;
-            background: linear-gradient(45deg, #dc2743, #bc1888);
-            color: #fff;
+
+        .container {
+            padding: 18px 16px;
+            flex: 1;
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+            background: #1d1d22;
+            border: 1px solid #2d2d36;
+            border-radius: 12px;
+            padding: 4px 6px 4px 12px;
+            gap: 6px;
+        }
+        .input-row input {
+            flex: 1;
+            background: transparent;
             border: none;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .btn-main:disabled { opacity: 0.6; }
-        #status { margin-top: 14px; font-size: 13px; color: #ffca28; word-break: break-word; line-height: 1.45; }
-        .dl-btn {
-            display: block;
-            margin-top: 14px;
-            padding: 14px 20px;
-            background: #00c853;
             color: #fff;
-            border: none;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: bold;
-            width: 100%;
-            cursor: pointer;
-        }
-        .dl-btn-alt {
-            display: block;
-            margin-top: 10px;
-            padding: 11px 16px;
-            background: #2b2b3d;
-            color: #e0e0f0;
-            border: 1px solid #44445e;
-            border-radius: 10px;
             font-size: 13px;
-            font-weight: bold;
-            width: 100%;
+            outline: none;
+            padding: 10px 0;
+        }
+        .clear-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #32323c;
+            color: #bbb;
+            border: none;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
         }
-        video {
-            width: 100%;
-            max-height: 280px;
-            margin-top: 14px;
-            border-radius: 10px;
-            background: #000;
+        .btn-unduh-top {
+            background: linear-gradient(90deg, #ff2a5f, #e53935);
+            color: #fff;
+            border: none;
+            border-radius: 9px;
+            padding: 11px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
         }
+        .btn-unduh-top:disabled { opacity: 0.55; }
+
+        .helper-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+        .btn-paste {
+            background: #1e1e24;
+            color: #b8b8c4;
+            border: 1px solid #2c2c35;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .hint-text {
+            font-size: 11px;
+            color: #7c7c8a;
+        }
+
+        #statusBox {
+            margin-top: 16px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #1a1a20;
+            font-size: 13px;
+            color: #ffca28;
+            display: none;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+
+        .guide-card {
+            margin-top: 22px;
+            background: #18181d;
+            border: 1px solid #25252e;
+            border-radius: 14px;
+            padding: 16px;
+        }
+        .guide-card h4 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #e2e2ea;
+        }
+        .guide-card ol {
+            margin: 0;
+            padding-left: 18px;
+            color: #9696a6;
+            font-size: 12.5px;
+            line-height: 1.65;
+        }
+
+        /* Bottom Sheet Modal (InSaver Style) */
+        .sheet-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            display: none;
+            align-items: flex-end;
+            z-index: 999;
+        }
+        .sheet-backdrop.show { display: flex; }
+        .bottom-sheet {
+            width: 100%;
+            background: #1c1c21;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            padding: 18px 16px 24px;
+            box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.6);
+            animation: slideUp 0.22s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .sheet-header {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            position: relative;
+            padding-right: 28px;
+        }
+        .sheet-thumb {
+            width: 68px;
+            height: 68px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #2a2a32;
+            flex-shrink: 0;
+        }
+        .sheet-meta {
+            flex: 1;
+            min-width: 0;
+        }
+        .sheet-user {
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        .sheet-caption {
+            font-size: 12px;
+            color: #9e9eac;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.4;
+        }
+        .sheet-close {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: none;
+            border: none;
+            color: #9e9eac;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 2px 6px;
+        }
+
+        .opsi-title {
+            margin: 18px 0 10px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #e6e6ee;
+        }
+        .res-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .res-card {
+            background: #25252c;
+            border: 1.5px solid #32323c;
+            border-radius: 12px;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+        }
+        .res-card.selected {
+            border-color: #ff2a5f;
+            background: rgba(255, 42, 95, 0.12);
+        }
+        .res-card.selected::after {
+            content: "✓";
+            position: absolute;
+            top: -1px;
+            right: -1px;
+            background: #ff2a5f;
+            color: #fff;
+            font-size: 10px;
+            font-weight: bold;
+            width: 18px;
+            height: 18px;
+            border-top-right-radius: 10px;
+            border-bottom-left-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .res-badge {
+            display: inline-block;
+            background: #ff4d6d;
+            color: #fff;
+            font-size: 9px;
+            font-weight: 800;
+            padding: 2px 5px;
+            border-radius: 4px;
+            margin-right: 3px;
+            vertical-align: middle;
+        }
+        .res-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .res-size {
+            margin-top: 5px;
+            font-size: 11px;
+            color: #9e9eac;
+        }
+
+        .btn-unduh-main {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #ff2a5f, #e53935);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-unduh-main:disabled { opacity: 0.6; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h2>IG Downloader v12</h2>
-        <div class="login-bar">
-            <span id="loginStatus" class="badge-off">Akun IG: Belum Login</span>
-            <button id="btnLogin" class="btn-login" onclick="bukaLoginIG()">Login IG</button>
+
+    <div class="topbar">
+        <div class="brand">InSaver</div>
+        <span class="badge-free">Tanpa Login</span>
+    </div>
+
+    <div class="container">
+        <div class="input-row">
+            <input type="text" id="igUrl" placeholder="https://www.instagram.com/share/...">
+            <button class="clear-btn" onclick="hapusUrl()">✕</button>
+            <button id="btnCari" class="btn-unduh-top" onclick="mulaiCariVideo()">Unduh</button>
         </div>
-        <p>Bagikan langsung dari Instagram ke aplikasi ini, atau tempel tautannya di bawah:</p>
-        <input type="text" id="igUrl" placeholder="https://www.instagram.com/reel/...">
-        <button id="btnProses" class="btn-main" onclick="cariVideo()">Cari Video</button>
-        <div id="status"></div>
-        <div id="hasil"></div>
+
+        <div class="helper-actions">
+            <button class="btn-paste" onclick="tempelClipboard()">Tempel Link</button>
+            <span class="hint-text">Mendukung /share/, /reel/, & /p/</span>
+        </div>
+
+        <div id="statusBox"></div>
+
+        <div class="guide-card">
+            <h4>Cara Penggunaan (Tanpa Login):</h4>
+            <ol>
+                <li>Buka Instagram $\rightarrow$ ketuk <b>Bagikan (Share)</b> pada video/Reels $\rightarrow$ pilih <b>InSaver</b>.</li>
+                <li>Atau salin tautan postingan IG lalu ketuk <b>Tempel Link</b> di atas.</li>
+                <li>Pilih resolusi pada kartu <b>Opsi Unduhan</b> (1080p / 720p / 360p) lalu ketuk <b>Unduh</b>.</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Bottom Sheet Opsi Unduhan -->
+    <div id="sheetBackdrop" class="sheet-backdrop" onclick="tutupSheet(event)">
+        <div class="bottom-sheet" onclick="event.stopPropagation()">
+            <div class="sheet-header">
+                <img id="sheetThumb" class="sheet-thumb" src="" alt="">
+                <div class="sheet-meta">
+                    <div id="sheetUser" class="sheet-user">@instagram</div>
+                    <div id="sheetCaption" class="sheet-caption">Memuat deskripsi video...</div>
+                </div>
+                <button class="sheet-close" onclick="tutupSheet()">✕</button>
+            </div>
+
+            <div class="opsi-title">Opsi Unduhan</div>
+            <div id="resGrid" class="res-grid"></div>
+
+            <button id="btnDownloadFinal" class="btn-unduh-main" onclick="unduhTerpilih()">Unduh</button>
+        </div>
     </div>
 
     <script>
         const BROWSER_UA = 'Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
-        let activeBrowser = null;
-        let isDeviceReady = false;
-
-        window.addEventListener('DOMContentLoaded', function () {
-            perbaruiTampilanLogin();
-        });
-
-        function perbaruiTampilanLogin() {
-            const isLogged = localStorage.getItem('ig_logged_uid');
-            const label = document.getElementById('loginStatus');
-            const btn = document.getElementById('btnLogin');
-            if (isLogged) {
-                label.className = 'badge-on';
-                label.innerText = 'Akun IG: Aktif ✓';
-                btn.innerText = 'Ganti / Logout';
-            } else {
-                label.className = 'badge-off';
-                label.innerText = 'Akun IG: Belum Login';
-                btn.innerText = 'Login IG';
-            }
-        }
-
-        function tandaiSudahLogin() {
-            if (!localStorage.getItem('ig_logged_uid')) {
-                localStorage.setItem('ig_logged_uid', 'active');
-            }
-            perbaruiTampilanLogin();
-        }
+        let daftarOpsiVideo = [];
+        let indexTerpilih = 0;
 
         document.addEventListener('deviceready', function () {
-            isDeviceReady = true;
+            if (window.cordova && cordova.plugin && cordova.plugin.http) {
+                try {
+                    cordova.plugin.http.setServerTrustMode('nocheck', function () {}, function () {});
+                } catch (e) {}
+            }
+
             if (window.plugins && window.plugins.intentShim) {
                 window.plugins.intentShim.getIntent(function (intent) {
-                    cekDanProsesIntent(intent);
+                    prosesIntentShare(intent);
                 }, function () {});
 
                 window.plugins.intentShim.onIntent(function (intent) {
-                    cekDanProsesIntent(intent);
+                    prosesIntentShare(intent);
                 });
             }
         }, false);
 
-        function cekDanProsesIntent(intent) {
+        function setStatus(teks, warna) {
+            const box = document.getElementById('statusBox');
+            if (!teks) {
+                box.style.display = 'none';
+                return;
+            }
+            box.style.display = 'block';
+            box.style.color = warna || '#ffca28';
+            box.innerText = teks;
+        }
+
+        function hapusUrl() {
+            document.getElementById('igUrl').value = '';
+            setStatus('');
+        }
+
+        async function tempelClipboard() {
+            try {
+                const txt = await navigator.clipboard.readText();
+                if (txt) {
+                    document.getElementById('igUrl').value = txt.trim();
+                    mulaiCariVideo();
+                }
+            } catch (e) {
+                setStatus('Tempel tautan secara manual di kotak atas.', '#ffca28');
+            }
+        }
+
+        function prosesIntentShare(intent) {
             if (intent && intent.extras) {
-                const teksShare = intent.extras['android.intent.extra.TEXT'] || '';
-                const match = teksShare.match(/https?:\/\/[^\s"'\\]+instagram\.com[^\s"'\\]*/i);
+                const teks = intent.extras['android.intent.extra.TEXT'] || '';
+                const match = teks.match(/https?:\/\/[^\s"'\\]+instagram\.com[^\s"'\\]*/i);
                 if (match && match[0]) {
                     document.getElementById('igUrl').value = match[0];
-                    cariVideo();
+                    mulaiCariVideo();
                 }
             }
         }
 
-        function tungguCordovaSiap() {
-            return new Promise(function (resolve) {
-                if (isDeviceReady || !window.cordova) {
-                    resolve();
-                    return;
+        // Helper HTTP Native (Bebas CORS & Mendukung Redirect)
+        function nativeRequest(url, options) {
+            return new Promise((resolve, reject) => {
+                if (window.cordova && cordova.plugin && cordova.plugin.http && cordova.plugin.http.sendRequest) {
+                    cordova.plugin.http.sendRequest(url, options, function (res) {
+                        resolve(res);
+                    }, function (err) {
+                        reject(new Error(err.error || ('HTTP ' + (err.status || 'Error'))));
+                    });
+                } else {
+                    fetch(url, {
+                        method: (options.method || 'GET').toUpperCase(),
+                        headers: options.headers || {},
+                        body: options.data ? (typeof options.data === 'string' ? options.data : new URLSearchParams(options.data).toString()) : undefined
+                    }).then(async r => {
+                        const text = await r.text();
+                        resolve({ status: r.status, url: r.url, data: text, headers: Object.fromEntries(r.headers.entries()) });
+                    }).catch(reject);
                 }
-                let selesai = false;
-                const onReady = function () {
-                    if (selesai) return;
-                    selesai = true;
-                    resolve();
-                };
-                document.addEventListener('deviceready', onReady, { once: true });
-                setTimeout(onReady, 2000);
             });
         }
 
-        function bukaWebView(url, options) {
-            if (window.cordova && cordova.InAppBrowser && typeof cordova.InAppBrowser.open === 'function') {
-                return cordova.InAppBrowser.open(url, '_blank', options);
-            }
-            return window.open(url, '_blank', options);
+        function decodeIgStr(str) {
+            if (!str) return '';
+            return str
+                .replace(/\\u0026/gi, '&')
+                .replace(/\\u002F/gi, '/')
+                .replace(/\\\//g, '/')
+                .replace(/&amp;/g, '&')
+                .trim();
         }
 
-        async function bukaLoginIG() {
-            const status = document.getElementById('status');
-            status.style.color = '#ffca28';
-            status.innerText = 'Menyiapkan halaman Instagram...';
+        function ekstrakShortcode(url) {
+            const m = url.match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+            return m ? m[1] : null;
+        }
 
-            await tungguCordovaSiap();
+        // Ubah link /share/XXXX menjadi URL kanonik /reel/XXXX/
+        async function resolveShareLink(rawUrl) {
+            const clean = rawUrl.split('?')[0];
+            if (!clean.includes('/share/')) return clean;
 
-            const sudahLogin = Boolean(localStorage.getItem('ig_logged_uid'));
-            const opsi = sudahLogin
-                ? 'location=yes,clearcache=yes,clearsessioncache=yes,zoom=no'
-                : 'location=yes,clearcache=no,clearsessioncache=no,zoom=no';
-
-            if (sudahLogin) {
-                localStorage.removeItem('ig_logged_uid');
-                perbaruiTampilanLogin();
-            }
-
-            const ref = bukaWebView('https://www.instagram.com/accounts/login/', opsi);
-            if (!ref) {
-                status.style.color = '#ff5252';
-                status.innerText = 'Gagal membuka jendela login. Coba mulai ulang aplikasi.';
-                return;
-            }
-
-            status.innerText = 'Masuk ke akun IG cadangan. Jendela akan otomatis menutup setelah beranda tampil...';
-            let selesaiLogin = false;
-
-            const cekLoginTimer = setInterval(function () {
-                if (selesaiLogin) return;
-                try {
-                    if (typeof ref.executeScript === 'function') {
-                        ref.executeScript({
-                            code: `(function(){
-                                var hasLoginInput = !!document.querySelector('input[name="username"], input[name="password"]');
-                                var hasNav = !!document.querySelector('a[href*="/direct/"], svg[aria-label="Beranda"], svg[aria-label="Home"], svg[aria-label="Reels"], nav');
-                                var path = location.pathname || '';
-                                var logged = !hasLoginInput && (hasNav || path === '/' || path.indexOf('/accounts/onetap') === 0);
-                                return logged ? 'YES' : 'NO';
-                            })()`
-                        }, function (res) {
-                            const ans = res && res[0];
-                            if (ans === 'YES') {
-                                selesaiLogin = true;
-                                clearInterval(cekLoginTimer);
-                                tandaiSudahLogin();
-                                status.style.color = '#00e676';
-                                status.innerText = 'Akun Instagram aktif! Sekarang silakan cari atau bagikan video.';
-                                setTimeout(function () {
-                                    try { ref.close(); } catch (e) {}
-                                }, 800);
-                            }
-                        });
-                    }
-                } catch (e) {}
-            }, 1200);
-
-            if (typeof ref.addEventListener === 'function') {
-                ref.addEventListener('exit', function () {
-                    clearInterval(cekLoginTimer);
-                    if (!selesaiLogin) {
-                        status.style.color = '#a0a0b0';
-                        status.innerText = 'Jendela Instagram ditutup.';
-                    }
+            try {
+                const res = await nativeRequest(clean, {
+                    method: 'get',
+                    headers: {
+                        'User-Agent': BROWSER_UA,
+                        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+                    },
+                    followRedirect: true,
+                    timeout: 12
                 });
+
+                if (res.url && ekstrakShortcode(res.url)) {
+                    return res.url.split('?')[0];
+                }
+                if (res.data) {
+                    const canonMatch = res.data.match(/https:\/\/www\.instagram\.com\/(?:reel|p|tv)\/[A-Za-z0-9_-]+/i);
+                    if (canonMatch && canonMatch[0]) return canonMatch[0];
+                }
+            } catch (e) {}
+            return clean;
+        }
+
+        // JALUR 1: Halaman Embed Publik Instagram (Tanpa Login)
+        async function jalurEmbedPublik(shortcode) {
+            if (!shortcode) return null;
+            const embedUrl = `https://www.instagram.com/p/${shortcode}/embed/captioned/`;
+            const res = await nativeRequest(embedUrl, {
+                method: 'get',
+                headers: {
+                    'User-Agent': BROWSER_UA,
+                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                    'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
+                },
+                followRedirect: true,
+                timeout: 12
+            });
+
+            const html = res.data || '';
+            let videos = [];
+            let thumb = '';
+            let username = '@instagram';
+            let caption = 'Video Instagram';
+
+            // Cari array video_versions (berisi 1080p, 720p, 360p)
+            const vvMatch = html.match(/"video_versions"\s*:\s*(\[[^\]]+\])/);
+            if (vvMatch && vvMatch[1]) {
+                try {
+                    const parsed = JSON.parse(vvMatch[1].replace(/\\\//g, '/'));
+                    videos = parsed.map(v => ({
+                        url: decodeIgStr(v.url),
+                        width: v.width || 0,
+                        height: v.height || 0
+                    })).filter(v => v.url.startsWith('http'));
+                } catch (e) {}
+            }
+
+            // Cadangan single video_url di embed JSON
+            if (videos.length === 0) {
+                const vuMatch = html.match(/"video_url"\s*:\s*"([^"]+)"/);
+                if (vuMatch && vuMatch[1]) {
+                    const u = decodeIgStr(vuMatch[1]);
+                    if (u.startsWith('http')) {
+                        videos.push({ url: u, width: 720, height: 1280 });
+                    }
+                }
+            }
+
+            if (videos.length === 0) return null;
+
+            const imgMatch = html.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i) || html.match(/"display_url"\s*:\s*"([^"]+)"/);
+            if (imgMatch && imgMatch[1]) thumb = decodeIgStr(imgMatch[1]);
+
+            const userMatch = html.match(/class="UsernameText"[^>]*>([^<]+)</i) || html.match(/"username"\s*:\s*"([^"]+)"/);
+            if (userMatch && userMatch[1]) username = '@' + userMatch[1].replace(/^@/, '').trim();
+
+            const capMatch = html.match(/class="Caption"[^>]*>([\s\S]*?)<\/div>/i);
+            if (capMatch && capMatch[1]) {
+                caption = capMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+            }
+
+            return { videos, thumb, username, caption };
+        }
+
+        // JALUR 2: Instagram Guest GraphQL API (Tanpa Login)
+        async function jalurGraphqlTamu(shortcode) {
+            if (!shortcode) return null;
+            const res = await nativeRequest('https://www.instagram.com/graphql/query', {
+                method: 'post',
+                serializer: 'urlencoded',
+                data: {
+                    variables: JSON.stringify({ shortcode: shortcode }),
+                    doc_id: '8845758582119845'
+                },
+                headers: {
+                    'User-Agent': BROWSER_UA,
+                    'X-IG-App-ID': '936619743392459',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Referer': `https://www.instagram.com/reel/${shortcode}/`
+                },
+                timeout: 12
+            });
+
+            const json = JSON.parse(res.data || '{}');
+            const media = json && json.data && (json.data.xdt_shortcode_media || json.data.shortcode_media);
+            if (!media) return null;
+
+            let videos = [];
+            if (Array.isArray(media.video_versions)) {
+                videos = media.video_versions.map(v => ({
+                    url: v.url,
+                    width: v.width || 0,
+                    height: v.height || 0
+                }));
+            }
+            if (videos.length === 0 && media.video_url) {
+                videos.push({ url: media.video_url, width: 720, height: 1280 });
+            }
+            if (videos.length === 0) return null;
+
+            const thumb = media.display_url || media.thumbnail_src || '';
+            const username = media.owner && media.owner.username ? '@' + media.owner.username : '@instagram';
+            let caption = 'Video Instagram';
+            try {
+                caption = media.edge_media_to_caption.edges[0].node.text || caption;
+            } catch (e) {}
+
+            return { videos, thumb, username, caption };
+        }
+
+        // JALUR 3: Server Ekstraktor Web via HTTP Native (Bebas CORS)
+        async function jalurEkstraktorWeb(cleanUrl) {
+            const endpoints = [
+                {
+                    url: 'https://v3.saveig.app/api/ajaxSearch',
+                    data: { q: cleanUrl, t: 'media', lang: 'id' },
+                    origin: 'https://saveig.app'
+                },
+                {
+                    url: 'https://snapins.ai/action.php',
+                    data: { url: cleanUrl },
+                    origin: 'https://snapins.ai'
+                }
+            ];
+
+            for (let i = 0; i < endpoints.length; i++) {
+                const ep = endpoints[i];
+                try {
+                    const res = await nativeRequest(ep.url, {
+                        method: 'post',
+                        serializer: 'urlencoded',
+                        data: ep.data,
+                        headers: {
+                            'User-Agent': BROWSER_UA,
+                            'Origin': ep.origin,
+                            'Referer': ep.origin + '/',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        timeout: 14
+                    });
+
+                    const raw = res.data || '';
+                    let html = raw;
+                    try {
+                        const parsed = JSON.parse(raw);
+                        if (parsed.data) html = parsed.data;
+                        if (Array.isArray(parsed.data) && parsed.data[0] && parsed.data[0].download_link) {
+                            return {
+                                videos: parsed.data.map(d => ({ url: d.download_link, width: 720, height: 1280 })),
+                                thumb: parsed.data[0].thumbnail || '',
+                                username: '@instagram',
+                                caption: 'Video Instagram'
+                            };
+                        }
+                    } catch (e) {}
+
+                    // Cari semua tautan unduhan MP4 di dalam balasan
+                    const links = [];
+                    const hrefRegex = /href="(https?:\/\/[^"]+)"/gi;
+                    let m;
+                    while ((m = hrefRegex.exec(html)) !== null) {
+                        const u = decodeIgStr(m[1]);
+                        if ((u.includes('.mp4') || u.includes('dl.snapcdn') || u.includes('cdninstagram') || u.includes('fbcdn')) && !u.includes('javascript:')) {
+                            links.push({ url: u, width: 720, height: 1280 });
+                        }
+                    }
+
+                    if (links.length > 0) {
+                        const thumbMatch = html.match(/<img[^>]+src="(https?:\/\/[^"]+)"/i);
+                        return {
+                            videos: links,
+                            thumb: thumbMatch ? decodeIgStr(thumbMatch[1]) : '',
+                            username: '@instagram',
+                            caption: 'Video Instagram'
+                        };
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        async function mulaiCariVideo() {
+            const rawUrl = document.getElementById('igUrl').value.trim();
+            if (!rawUrl || !rawUrl.includes('instagram.com')) {
+                setStatus('Masukkan tautan Instagram yang valid!', '#ff5252');
+                return;
+            }
+
+            const btn = document.getElementById('btnCari');
+            btn.disabled = true;
+            setStatus('Menganalisis tautan tanpa login...', '#ffca28');
+
+            try {
+                const resolvedUrl = await resolveShareLink(rawUrl);
+                const shortcode = ekstrakShortcode(resolvedUrl);
+
+                let hasil = null;
+
+                // Coba Jalur 1: Embed Publik Instagram
+                try {
+                    hasil = await jalurEmbedPublik(shortcode);
+                } catch (e) {}
+
+                // Coba Jalur 2: GraphQL Tamu Instagram
+                if (!hasil) {
+                    try {
+                        hasil = await jalurGraphqlTamu(shortcode);
+                    } catch (e) {}
+                }
+
+                // Coba Jalur 3: Ekstraktor Web via Native HTTP
+                if (!hasil) {
+                    hasil = await jalurEkstraktorWeb(resolvedUrl);
+                }
+
+                if (hasil && hasil.videos && hasil.videos.length > 0) {
+                    setStatus('');
+                    tampilkanBottomSheet(hasil);
+                } else {
+                    setStatus('Video tidak ditemukan. Pastikan postingan bersifat publik dan berupa video/Reels.', '#ff5252');
+                }
+            } catch (err) {
+                setStatus('Gagal mengambil video: ' + err.message, '#ff5252');
+            } finally {
+                btn.disabled = false;
             }
         }
 
-        const SKRIP_EKSTRAKTOR = `(function(){
-            if (window.__igExtractorV12) return;
-            window.__igExtractorV12 = true;
-            window.__igFoundUrl = "";
-            window.__igState = "SCANNING";
-            window.__igTriedShortcode = "";
+        function tampilkanBottomSheet(data) {
+            document.getElementById('sheetThumb').src = data.thumb || '';
+            document.getElementById('sheetUser').innerText = data.username || '@instagram';
+            document.getElementById('sheetCaption').innerText = data.caption || '';
 
-            function cleanUrlStr(u) {
-                if (!u) return "";
-                return u.split('\\\\u0026').join('&')
-                        .split('\\\\u002F').join('/')
-                        .split('\\\\/').join('/')
-                        .split('&amp;').join('&')
-                        .trim();
-            }
+            const unik = [];
+            const seenUrl = new Set();
+            data.videos.sort((a, b) => (b.width || 0) - (a.width || 0));
 
-            function ambilUrlDariBlok(txt, keyword) {
-                var idx = txt.indexOf(keyword);
-                while (idx !== -1) {
-                    var sub = txt.slice(idx, idx + 2500);
-                    var uKey = sub.indexOf('"url"');
-                    if (uKey !== -1) {
-                        var q1 = sub.indexOf('"', uKey + 5);
-                        if (q1 !== -1) {
-                            var q2 = sub.indexOf('"', q1 + 1);
-                            if (q2 !== -1) {
-                                var candidate = cleanUrlStr(sub.slice(q1 + 1, q2));
-                                if (candidate.indexOf('http') === 0 && candidate.indexOf('blob:') !== 0) {
-                                    return candidate;
-                                }
-                            }
-                        }
-                    }
-                    idx = txt.indexOf(keyword, idx + keyword.length);
+            data.videos.forEach((v) => {
+                if (v.url && !seenUrl.has(v.url)) {
+                    seenUrl.add(v.url);
+                    unik.push(v);
                 }
-                return null;
-            }
+            });
 
-            function cariUrlDalamTeks(txt) {
-                if (!txt || typeof txt !== 'string') return null;
-                var norm = (txt.indexOf('\\\\"video_versions\\\\"') !== -1 || txt.indexOf('\\\\"video_url\\\\"') !== -1)
-                    ? txt.split('\\\\"').join('"')
-                    : txt;
-
-                var u1 = ambilUrlDariBlok(norm, '"video_versions"');
-                if (u1) return u1;
-
-                var vKey = norm.indexOf('"video_url"');
-                if (vKey !== -1) {
-                    var q1 = norm.indexOf('"', vKey + 11);
-                    if (q1 !== -1) {
-                        var q2 = norm.indexOf('"', q1 + 1);
-                        if (q2 !== -1) {
-                            var cand = cleanUrlStr(norm.slice(q1 + 1, q2));
-                            if (cand.indexOf('http') === 0 && cand.indexOf('blob:') !== 0) return cand;
-                        }
-                    }
+            daftarOpsiVideo = unik.slice(0, 3).map((item, idx) => {
+                let badge = 'HD';
+                let label = '720p';
+                if (idx === 0 && unik.length > 1) {
+                    badge = 'FHD';
+                    label = '1080p';
+                } else if (idx === 2 || (unik.length > 1 && idx === unik.length - 1)) {
+                    badge = 'SD';
+                    label = '360p';
                 }
-                return null;
-            }
-
-            function simpanJikaValid(url) {
-                if (window.__igFoundUrl || !url) return;
-                var u = cleanUrlStr(url);
-                if (u.indexOf('http') === 0 && u.indexOf('blob:') !== 0) {
-                    window.__igFoundUrl = u;
-                    window.__igState = "FOUND";
-                }
-            }
-
-            function scToId(sc) {
-                if (!sc) return null;
-                var alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-                var id = BigInt(0);
-                var c = sc.slice(0, 11);
-                for (var i = 0; i < c.length; i++) {
-                    var idx = alpha.indexOf(c[i]);
-                    if (idx === -1) return null;
-                    id = id * BigInt(64) + BigInt(idx);
-                }
-                return id.toString();
-            }
-
-            function ambilShortcodeDariUrl() {
-                var parts = (location.pathname || '').split('/').filter(Boolean);
-                for (var i = 0; i < parts.length - 1; i++) {
-                    var seg = parts[i].toLowerCase();
-                    if (seg === 'reel' || seg === 'reels' || seg === 'p' || seg === 'tv') {
-                        return parts[i + 1];
-                    }
-                }
-                return null;
-            }
-
-            function ambilStoryIdDariUrl() {
-                var parts = (location.pathname || '').split('/').filter(Boolean);
-                if (parts.length >= 3 && parts[0].toLowerCase() === 'stories') {
-                    return parts[2];
-                }
-                return null;
-            }
-
-            function ambilCsrf() {
-                var parts = (document.cookie || '').split(';');
-                for (var i = 0; i < parts.length; i++) {
-                    var p = parts[i].trim();
-                    if (p.indexOf('csrftoken=') === 0) {
-                        return p.slice(10);
-                    }
-                }
-                return '';
-            }
-
-            function tarikViaSesiIG(sc, storyId) {
-                var key = storyId || sc;
-                if (!key || window.__igTriedShortcode === key) return;
-                window.__igTriedShortcode = key;
-
-                var mediaId = storyId || scToId(sc);
-                var csrf = ambilCsrf();
-
-                if (mediaId) {
-                    fetch('/api/v1/media/' + mediaId + '/info/', {
-                        method: 'GET',
-                        credentials: 'include',
-                        headers: {
-                            'X-IG-App-ID': '936619743392459',
-                            'X-ASBD-ID': '129477',
-                            'X-CSRFToken': csrf,
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    })
-                    .then(function(r) { return r.text(); })
-                    .then(function(txt) {
-                        var found = cariUrlDalamTeks(txt);
-                        if (found) simpanJikaValid(found);
-                    })
-                    .catch(function(){});
-                }
-
-                fetch(location.href, { credentials: 'include' })
-                    .then(function(r) { return r.text(); })
-                    .then(function(html) {
-                        var found = cariUrlDalamTeks(html);
-                        if (found) simpanJikaValid(found);
-                    })
-                    .catch(function(){});
-            }
-
-            function cekResourceMp4() {
-                if (!window.performance || typeof performance.getEntriesByType !== 'function') return null;
-                var entries = performance.getEntriesByType('resource') || [];
-                for (var i = entries.length - 1; i >= 0; i--) {
-                    var name = entries[i].name || '';
-                    if (name.indexOf('.mp4') !== -1 && name.indexOf('cdninstagram.com') !== -1) {
-                        var fullMp4 = name.replace(/&bytestart=\\d+/g, '').replace(/&byteend=\\d+/g, '');
-                        return fullMp4;
-                    }
-                }
-                return null;
-            }
-
-            if (window.fetch) {
-                var origFetch = window.fetch;
-                window.fetch = function() {
-                    return origFetch.apply(this, arguments).then(function(resp) {
-                        try {
-                            var clone = resp.clone();
-                            clone.text().then(function(t) {
-                                var f = cariUrlDalamTeks(t);
-                                if (f) simpanJikaValid(f);
-                            }).catch(function(){});
-                        } catch (e) {}
-                        return resp;
-                    });
+                return {
+                    url: item.url,
+                    badge: badge,
+                    label: label,
+                    sizeText: 'MP4'
                 };
-            }
+            });
 
-            if (window.XMLHttpRequest) {
-                var origSend = XMLHttpRequest.prototype.send;
-                XMLHttpRequest.prototype.send = function() {
-                    this.addEventListener('load', function() {
-                        try {
-                            if (typeof this.responseText === 'string') {
-                                var f = cariUrlDalamTeks(this.responseText);
-                                if (f) simpanJikaValid(f);
-                            }
-                        } catch (e) {}
-                    });
-                    return origSend.apply(this, arguments);
-                };
-            }
+            indexTerpilih = daftarOpsiVideo.length > 1 ? 1 : 0;
+            renderKartuResolusi();
 
-            function pasangTombolBantu() {
-                if (document.getElementById('__igGrabBtn') || !document.body) return;
-                var b = document.createElement('button');
-                b.id = '__igGrabBtn';
-                b.innerText = '⬇ Ambil Video Ini';
-                b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:999999;background:#00c853;color:#fff;border:none;padding:10px 14px;border-radius:20px;font-weight:bold;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,0.5);';
-                b.onclick = function() {
-                    b.innerText = 'Menarik...';
-                    window.__igTriedShortcode = "";
-                    var sc = ambilShortcodeDariUrl();
-                    var stId = ambilStoryIdDariUrl();
-                    tarikViaSesiIG(sc, stId);
-                    setTimeout(function() {
-                        if (!window.__igFoundUrl) {
-                            var mp4 = cekResourceMp4();
-                            if (mp4) simpanJikaValid(mp4);
-                        }
-                    }, 1500);
-                };
-                document.body.appendChild(b);
-            }
+            const btnFinal = document.getElementById('btnDownloadFinal');
+            btnFinal.disabled = false;
+            btnFinal.innerText = 'Unduh';
+            document.getElementById('sheetBackdrop').classList.add('show');
 
-            var scanCount = 0;
-            setInterval(function() {
-                if (window.__igFoundUrl) return;
-                scanCount++;
-
-                var hasLoginInput = !!document.querySelector('input[name="username"], input[name="password"]');
-                if (hasLoginInput || (location.pathname || '').indexOf('/accounts/login') !== -1) {
-                    window.__igState = "NEED_LOGIN";
-                    return;
-                }
-                if ((location.pathname || '').indexOf('/challenge') !== -1) {
-                    window.__igState = "CHECKPOINT";
-                    return;
-                }
-
-                window.__igState = "LOGGED_SCANNING";
-                pasangTombolBantu();
-
-                var sc = ambilShortcodeDariUrl();
-                var stId = ambilStoryIdDariUrl();
-                if (sc || stId) {
-                    tarikViaSesiIG(sc, stId);
-                }
-
-                var scripts = document.querySelectorAll('script');
-                for (var i = 0; i < scripts.length; i++) {
-                    var sTxt = scripts[i].textContent || '';
-                    if (sTxt.indexOf('video_versions') !== -1 || sTxt.indexOf('video_url') !== -1) {
-                        var found = cariUrlDalamTeks(sTxt);
-                        if (found) {
-                            simpanJikaValid(found);
-                            return;
-                        }
+            // Ambil ukuran file asli di latar belakang
+            daftarOpsiVideo.forEach((opt) => {
+                nativeRequest(opt.url, { method: 'head', headers: { 'User-Agent': BROWSER_UA }, timeout: 8 }).then(res => {
+                    const headers = res.headers || {};
+                    const lenKey = Object.keys(headers).find(k => k.toLowerCase() === 'content-length');
+                    const len = lenKey ? headers[lenKey] : null;
+                    if (len) {
+                        const kb = parseInt(len, 10) / 1024;
+                        opt.sizeText = kb > 1024
+                            ? (kb / 1024).toFixed(2).replace('.', ',') + 'MB'
+                            : kb.toFixed(2).replace('.', ',') + 'KB';
+                        renderKartuResolusi();
                     }
-                }
-
-                if (scanCount >= 10) {
-                    var mp4 = cekResourceMp4();
-                    if (mp4) {
-                        simpanJikaValid(mp4);
-                        return;
-                    }
-                }
-            }, 500);
-        })();`;
-
-        async function cariVideo() {
-            const rawUrl = document.getElementById('igUrl').value.trim();
-            const status = document.getElementById('status');
-            const hasil = document.getElementById('hasil');
-            const btn = document.getElementById('btnProses');
-
-            hasil.innerHTML = '';
-
-            if (!rawUrl || !rawUrl.includes('instagram.com')) {
-                status.style.color = '#ff5252';
-                status.innerText = 'Tautan Instagram tidak valid!';
-                return;
-            }
-
-            await tungguCordovaSiap();
-
-            if (activeBrowser) {
-                try { activeBrowser.close(); } catch (e) {}
-                activeBrowser = null;
-            }
-
-            btn.disabled = true;
-            status.style.color = '#ffca28';
-            status.innerText = 'Membuka sesi Instagram untuk menarik video...';
-
-            const cleanInput = rawUrl.split('?')[0].replace(/\/+$/, '');
-            const wv = bukaWebView(
-                cleanInput,
-                'hidden=yes,location=yes,clearcache=no,clearsessioncache=no,mediaPlaybackRequiresUserAction=no'
-            );
-            activeBrowser = wv;
-
-            if (!wv || typeof wv.executeScript !== 'function') {
-                btn.disabled = false;
-                status.style.color = '#ff5252';
-                status.innerText = 'Browser internal belum siap. Ketuk "Login IG" terlebih dahulu.';
-                return;
-            }
-
-            let selesai = false;
-            let sudahDitampilkan = false;
-
-            const suntikEkstraktor = function () {
-                if (selesai) return;
-                try {
-                    wv.executeScript({ code: SKRIP_EKSTRAKTOR }, function () {});
-                } catch (e) {}
-            };
-
-            wv.addEventListener('loadstart', suntikEkstraktor);
-            wv.addEventListener('loadstop', suntikEkstraktor);
-
-            const timerTampilkan = setTimeout(function () {
-                if (selesai || sudahDitampilkan) return;
-                sudahDitampilkan = true;
-                status.innerText = 'Menampilkan Instagram — tunggu sebentar atau ketuk tombol hijau "Ambil Video Ini"...';
-                try {
-                    if (typeof wv.show === 'function') wv.show();
-                } catch (e) {}
-            }, 4500);
-
-            const pollTimer = setInterval(function () {
-                if (selesai) return;
-                suntikEkstraktor();
-                try {
-                    wv.executeScript({
-                        code: 'JSON.stringify({ st: window.__igState || "", url: window.__igFoundUrl || "", href: location.href || "" })'
-                    }, function (res) {
-                        const raw = res && res[0];
-                        if (!raw) return;
-                        let data = null;
-                        try { data = JSON.parse(raw); } catch (e) {}
-                        if (!data) return;
-
-                        if (data.href && data.href.indexOf('/reel/') !== -1) {
-                            const cleanResolved = data.href.split('?')[0];
-                            if (cleanResolved !== document.getElementById('igUrl').value) {
-                                document.getElementById('igUrl').value = cleanResolved;
-                            }
-                        }
-
-                        if (data.st === 'LOGGED_SCANNING') {
-                            tandaiSudahLogin();
-                        }
-
-                        if (data.st === 'FOUND' && data.url) {
-                            selesai = true;
-                            clearInterval(pollTimer);
-                            clearTimeout(timerTampilkan);
-                            clearTimeout(batasWaktu);
-                            try { wv.close(); } catch (e) {}
-                            btn.disabled = false;
-
-                            tandaiSudahLogin();
-
-                            status.style.color = '#00e676';
-                            status.innerText = 'Video ditemukan! Ketuk tombol hijau di bawah untuk menyimpan:';
-                            tampilkanKartuDownload(data.url, 'IG_Video_' + Date.now() + '.mp4');
-                        } else if (data.st === 'NEED_LOGIN') {
-                            selesai = true;
-                            clearInterval(pollTimer);
-                            clearTimeout(timerTampilkan);
-                            clearTimeout(batasWaktu);
-                            try { wv.close(); } catch (e) {}
-                            btn.disabled = false;
-
-                            localStorage.removeItem('ig_logged_uid');
-                            perbaruiTampilanLogin();
-                            status.style.color = '#ff5252';
-                            status.innerText = 'Sesi Instagram berakhir. Ketuk tombol "Login IG" di atas untuk masuk kembali.';
-                        } else if (data.st === 'CHECKPOINT' && !sudahDitampilkan) {
-                            sudahDitampilkan = true;
-                            status.innerText = 'Instagram meminta konfirmasi akun. Selesaikan di layar yang muncul...';
-                            try { if (typeof wv.show === 'function') wv.show(); } catch (e) {}
-                        }
-                    });
-                } catch (e) {}
-            }, 600);
-
-            const batasWaktu = setTimeout(function () {
-                if (selesai) return;
-                selesai = true;
-                clearInterval(pollTimer);
-                clearTimeout(timerTampilkan);
-                try { wv.close(); } catch (e) {}
-                btn.disabled = false;
-                status.style.color = '#ff5252';
-                status.innerText = 'Waktu habis (25 detik). Pastikan video termuat dan coba tekan Cari Video sekali lagi.';
-            }, 25000);
-
-            wv.addEventListener('exit', function () {
-                if (selesai) return;
-                selesai = true;
-                clearInterval(pollTimer);
-                clearTimeout(timerTampilkan);
-                clearTimeout(batasWaktu);
-                btn.disabled = false;
-                status.style.color = '#a0a0b0';
-                status.innerText = 'Pencarian video dibatalkan.';
+                }).catch(() => {});
             });
         }
 
-        function tampilkanKartuDownload(mediaUrl, fileName) {
-            const hasil = document.getElementById('hasil');
-            const vid = document.createElement('video');
-            vid.src = mediaUrl;
-            vid.controls = true;
-            vid.playsInline = true;
-            hasil.appendChild(vid);
-
-            const btnDl = document.createElement('button');
-            btnDl.className = 'dl-btn';
-            btnDl.innerText = 'Download Video (MP4)';
-            btnDl.onclick = function () {
-                unduhLangsung(mediaUrl, fileName, btnDl);
-            };
-            hasil.appendChild(btnDl);
-
-            const btnBrowser = document.createElement('button');
-            btnBrowser.className = 'dl-btn-alt';
-            btnBrowser.innerText = 'Download via Browser HP';
-            btnBrowser.onclick = function () {
-                unduhLewatSistemAndroid(mediaUrl, btnBrowser);
-            };
-            hasil.appendChild(btnBrowser);
+        function renderKartuResolusi() {
+            const grid = document.getElementById('resGrid');
+            grid.innerHTML = '';
+            daftarOpsiVideo.forEach((opt, idx) => {
+                const card = document.createElement('div');
+                card.className = 'res-card' + (idx === indexTerpilih ? ' selected' : '');
+                card.onclick = () => {
+                    indexTerpilih = idx;
+                    renderKartuResolusi();
+                };
+                card.innerHTML = `
+                    <div><span class="res-badge">${opt.badge}</span><span class="res-label">${opt.label}</span></div>
+                    <div class="res-size">${opt.sizeText}</div>
+                `;
+                grid.appendChild(card);
+            });
         }
 
-        function unduhLangsung(fileUrl, fileName, btnEl) {
-            const status = document.getElementById('status');
-            btnEl.disabled = true;
-            btnEl.innerText = 'Sedang Mengunduh...';
-            status.style.color = '#ffca28';
-            status.innerText = 'Menyimpan video ke folder Download HP...';
+        function tutupSheet(e) {
+            if (!e || e.target.id === 'sheetBackdrop') {
+                document.getElementById('sheetBackdrop').classList.remove('show');
+            }
+        }
+
+        function unduhTerpilih() {
+            const pilihan = daftarOpsiVideo[indexTerpilih];
+            if (!pilihan || !pilihan.url) return;
+
+            const btnFinal = document.getElementById('btnDownloadFinal');
+            btnFinal.disabled = true;
+            btnFinal.innerText = 'Sedang Mengunduh...';
+            setStatus('Menyimpan video ke folder Download HP...', '#ffca28');
+
+            const fileName = 'InSaver_' + pilihan.label + '_' + Date.now() + '.mp4';
 
             if (window.cordova && cordova.plugin && cordova.plugin.http && cordova.file) {
                 const targetPath = cordova.file.externalRootDirectory + 'Download/' + fileName;
                 cordova.plugin.http.downloadFile(
-                    fileUrl,
+                    pilihan.url,
                     {},
                     { 'User-Agent': BROWSER_UA, 'Referer': 'https://www.instagram.com/' },
                     targetPath,
                     function () {
-                        status.style.color = '#00e676';
-                        status.innerText = 'Berhasil tersimpan di folder Download: ' + fileName;
-                        btnEl.innerText = 'Tersimpan ✓';
+                        btnFinal.innerText = 'Tersimpan ✓';
+                        setStatus('Berhasil disimpan di folder Download: ' + fileName, '#00e676');
+                        setTimeout(() => tutupSheet(), 1000);
                     },
                     function () {
-                        unduhLewatSistemAndroid(fileUrl, btnEl);
+                        unduhFallbackBlob(pilihan.url, fileName, btnFinal);
                     }
                 );
             } else {
-                unduhLewatSistemAndroid(fileUrl, btnEl);
+                unduhFallbackBlob(pilihan.url, fileName, btnFinal);
             }
         }
 
-        function unduhLewatSistemAndroid(fileUrl, btnEl) {
-            const status = document.getElementById('status');
+        async function unduhFallbackBlob(url, fileName, btnFinal) {
             try {
-                if (window.cordova && cordova.InAppBrowser) {
-                    cordova.InAppBrowser.open(fileUrl, '_system');
-                } else {
-                    window.open(fileUrl, '_system');
-                }
-                status.style.color = '#00e676';
-                status.innerText = 'Unduhan dibuka di pengunduh sistem HP. Cek bilah notifikasi atau folder Download.';
-                btnEl.disabled = false;
-                btnEl.innerText = 'Download Lagi';
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Gagal mengunduh file');
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+
+                btnFinal.innerText = 'Tersimpan ✓';
+                setStatus('Unduhan selesai! Cek folder Download di HP kamu.', '#00e676');
+                setTimeout(() => tutupSheet(), 1000);
             } catch (e) {
-                status.style.color = '#ff5252';
-                status.innerText = 'Gagal membuka unduhan: ' + e.message;
-                btnEl.disabled = false;
-                btnEl.innerText = 'Coba Download Lagi';
+                btnFinal.disabled = false;
+                btnFinal.innerText = 'Coba Unduh Lagi';
+                setStatus('Gagal menyimpan video: ' + e.message, '#ff5252');
             }
         }
     </script>
