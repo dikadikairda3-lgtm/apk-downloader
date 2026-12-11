@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <widget id="com.kamu.downloader" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android" xmlns:cdv="http://cordova.apache.org/ns/1.0">
-    <name>IG Downloader</name>
-    <description>Aplikasi Instagram Downloader</description>
+    <name>InSaver</name>
+    <description>Aplikasi Instagram Downloader Tanpa Login</description>
     <content src="index.html" />
     <access origin="*" />
     <allow-navigation href="*" />
@@ -11,9 +11,9 @@
     <preference name="AndroidXEnabled" value="true" />
     <preference name="AndroidInsecureFileModeEnabled" value="true" />
 
-    <plugin name="cordova-plugin-inappbrowser" spec="^6.0.0" />
     <plugin name="cordova-plugin-file" spec="^8.1.3" />
     <plugin name="cordova-plugin-advanced-http" spec="^3.3.1" />
+    <plugin name="cordova-plugin-inappbrowser" spec="^6.0.0" />
 
     <platform name="android">
         <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application/activity[@android:name='MainActivity']">
