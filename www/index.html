@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IG Downloader v8</title>
+    <title>IG Downloader v9</title>
     <script type="text/javascript" src="cordova.js"></script>
     <style>
         * { box-sizing: border-box; }
@@ -103,7 +103,7 @@
 </head>
 <body>
     <div class="card">
-        <h2>IG Downloader v8</h2>
+        <h2>IG Downloader v9</h2>
         <div class="login-bar">
             <span id="loginStatus" class="badge-off">Akun IG: Belum Login</span>
             <button id="btnLogin" class="btn-login" onclick="bukaLoginIG()">Login IG</button>
@@ -118,6 +118,7 @@
     <script>
         const BROWSER_UA = 'Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
         let activeHiddenBrowser = null;
+        let isDeviceReady = false;
 
         window.addEventListener('DOMContentLoaded', function () {
             perbaruiTampilanLogin();
@@ -139,6 +140,7 @@
         }
 
         document.addEventListener('deviceready', function () {
+            isDeviceReady = true;
             if (window.plugins && window.plugins.intentShim) {
                 window.plugins.intentShim.getIntent(function (intent) {
                     cekDanProsesIntent(intent);
@@ -161,12 +163,36 @@
             }
         }
 
-        // Membuka jendela login Instagram resmi di dalam aplikasi
-        function bukaLoginIG() {
-            if (!window.cordova || !cordova.InAppBrowser) {
-                alert('Fitur login hanya berjalan di aplikasi Android.');
-                return;
+        function tungguCordovaSiap() {
+            return new Promise(function (resolve) {
+                if (isDeviceReady || !window.cordova) {
+                    resolve();
+                    return;
+                }
+                let selesai = false;
+                const onReady = function () {
+                    if (selesai) return;
+                    selesai = true;
+                    resolve();
+                };
+                document.addEventListener('deviceready', onReady, { once: true });
+                setTimeout(onReady, 2000);
+            });
+        }
+
+        function bukaWebView(url, options) {
+            if (window.cordova && cordova.InAppBrowser && typeof cordova.InAppBrowser.open === 'function') {
+                return cordova.InAppBrowser.open(url, '_blank', options);
             }
+            return window.open(url, '_blank', options);
+        }
+
+        async function bukaLoginIG() {
+            const status = document.getElementById('status');
+            status.style.color = '#ffca28';
+            status.innerText = 'Menyiapkan halaman login Instagram...';
+
+            await tungguCordovaSiap();
 
             const sudahLogin = Boolean(localStorage.getItem('ig_logged_uid'));
             const opsi = sudahLogin
@@ -178,41 +204,48 @@
                 perbaruiTampilanLogin();
             }
 
-            const status = document.getElementById('status');
-            status.style.color = '#ffca28';
-            status.innerText = 'Silakan login menggunakan akun IG cadangan. Jendela akan menutup otomatis setelah berhasil masuk...';
+            const ref = bukaWebView('https://www.instagram.com/accounts/login/', opsi);
+            if (!ref) {
+                status.style.color = '#ff5252';
+                status.innerText = 'Gagal membuka jendela login. Coba mulai ulang aplikasi.';
+                return;
+            }
 
-            const ref = cordova.InAppBrowser.open('https://www.instagram.com/accounts/login/', '_blank', opsi);
+            status.innerText = 'Silakan login dengan akun IG cadangan. Jendela akan menutup otomatis setelah berhasil masuk...';
             let selesaiLogin = false;
 
             const cekCookieTimer = setInterval(function () {
                 if (selesaiLogin) return;
                 try {
-                    ref.executeScript({ code: 'document.cookie' }, function (res) {
-                        const ck = (res && res[0]) ? res[0] : '';
-                        const uidMatch = ck.match(/(?:^|;\s*)ds_user_id=(\d+)/);
-                        if (uidMatch && uidMatch[1]) {
-                            selesaiLogin = true;
-                            clearInterval(cekCookieTimer);
-                            localStorage.setItem('ig_logged_uid', uidMatch[1]);
-                            perbaruiTampilanLogin();
-                            status.style.color = '#00e676';
-                            status.innerText = 'Berhasil login ke Instagram! Sekarang kamu bisa langsung unduh video.';
-                            setTimeout(function () {
-                                try { ref.close(); } catch (e) {}
-                            }, 800);
-                        }
-                    });
+                    if (typeof ref.executeScript === 'function') {
+                        ref.executeScript({ code: 'document.cookie' }, function (res) {
+                            const ck = (res && res[0]) ? res[0] : '';
+                            const uidMatch = ck.match(/(?:^|;\s*)ds_user_id=(\d+)/);
+                            if (uidMatch && uidMatch[1]) {
+                                selesaiLogin = true;
+                                clearInterval(cekCookieTimer);
+                                localStorage.setItem('ig_logged_uid', uidMatch[1]);
+                                perbaruiTampilanLogin();
+                                status.style.color = '#00e676';
+                                status.innerText = 'Berhasil login ke Instagram! Sekarang kamu bisa langsung unduh video.';
+                                setTimeout(function () {
+                                    try { ref.close(); } catch (e) {}
+                                }, 800);
+                            }
+                        });
+                    }
                 } catch (e) {}
             }, 1500);
 
-            ref.addEventListener('exit', function () {
-                clearInterval(cekCookieTimer);
-                if (!selesaiLogin) {
-                    status.style.color = '#a0a0b0';
-                    status.innerText = 'Jendela login ditutup.';
-                }
-            });
+            if (typeof ref.addEventListener === 'function') {
+                ref.addEventListener('exit', function () {
+                    clearInterval(cekCookieTimer);
+                    if (!selesaiLogin) {
+                        status.style.color = '#a0a0b0';
+                        status.innerText = 'Jendela login ditutup.';
+                    }
+                });
+            }
         }
 
         function buatSkripEkstraktor(shortcode, storyId) {
@@ -295,7 +328,7 @@
             })();`;
         }
 
-        function cariVideo() {
+        async function cariVideo() {
             const rawUrl = document.getElementById('igUrl').value.trim();
             const status = document.getElementById('status');
             const hasil = document.getElementById('hasil');
@@ -309,13 +342,9 @@
                 return;
             }
 
-            if (!window.cordova || !cordova.InAppBrowser) {
-                status.style.color = '#ff5252';
-                status.innerText = 'Harus dijalankan di aplikasi Android.';
-                return;
-            }
+            await tungguCordovaSiap();
 
-            const cleanUrl = rawUrl.split('?')[0].replace(/\\+$/, '');
+            const cleanUrl = rawUrl.split('?')[0].replace(/\/+$/, '');
             const scMatch = cleanUrl.match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
             const storyMatch = cleanUrl.match(/instagram\.com\/stories\/[^\/]+\/(\d+)/i);
             const shortcode = scMatch ? scMatch[1] : null;
@@ -330,12 +359,18 @@
             status.style.color = '#ffca28';
             status.innerText = 'Membuka sesi Instagram untuk menarik video...';
 
-            const hiddenRef = cordova.InAppBrowser.open(
+            const hiddenRef = bukaWebView(
                 cleanUrl,
-                '_blank',
                 'hidden=yes,clearcache=no,clearsessioncache=no,mediaPlaybackRequiresUserAction=yes'
             );
             activeHiddenBrowser = hiddenRef;
+
+            if (!hiddenRef || typeof hiddenRef.executeScript !== 'function') {
+                btn.disabled = false;
+                status.style.color = '#ff5252';
+                status.innerText = 'Browser internal belum siap. Ketuk "Login IG" di atas terlebih dahulu.';
+                return;
+            }
 
             let selesai = false;
             let pollTimer = null;
