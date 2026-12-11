@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IG Downloader</title>
+    <title>IG Downloader v8</title>
     <script type="text/javascript" src="cordova.js"></script>
     <style>
         * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            padding: 24px 16px;
+            padding: 20px 16px;
             background: #0f0f13;
             color: #ffffff;
             text-align: center;
@@ -19,29 +19,54 @@
             max-width: 420px;
             margin: 0 auto;
             background: #1a1a24;
-            padding: 24px 20px;
+            padding: 22px 18px;
             border-radius: 16px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.4);
         }
         h2 {
-            margin-top: 0;
+            margin: 0 0 8px 0;
             background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             font-size: 24px;
         }
-        p { color: #a0a0b0; font-size: 14px; line-height: 1.5; }
+        p { color: #a0a0b0; font-size: 13px; line-height: 1.5; margin: 6px 0 14px; }
+        .login-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #12121a;
+            border: 1px solid #2e2e42;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            font-size: 12px;
+        }
+        .badge-off { color: #ff5252; font-weight: bold; }
+        .badge-on { color: #00e676; font-weight: bold; }
+        .btn-login {
+            width: auto;
+            padding: 8px 14px;
+            font-size: 12px;
+            border-radius: 8px;
+            background: #2b2b3d;
+            color: #fff;
+            border: 1px solid #44445e;
+            cursor: pointer;
+            font-weight: bold;
+        }
         input {
             width: 100%;
             padding: 14px;
-            margin: 12px 0;
+            margin: 8px 0 12px;
             border-radius: 10px;
             border: 1px solid #333344;
             background: #12121a;
             color: #fff;
             font-size: 14px;
         }
-        button {
+        .btn-main {
             width: 100%;
             padding: 14px;
             background: linear-gradient(45deg, #dc2743, #bc1888);
@@ -52,24 +77,8 @@
             font-weight: bold;
             cursor: pointer;
         }
-        button:disabled { opacity: 0.6; }
-        .btn-sec {
-            margin-top: 12px;
-            padding: 10px;
-            background: #262636;
-            font-size: 12px;
-            font-weight: normal;
-            color: #b0b0c0;
-        }
-        #boxApi {
-            display: none;
-            margin-top: 12px;
-            padding: 12px;
-            background: #12121a;
-            border-radius: 10px;
-            border: 1px solid #2e2e42;
-        }
-        #status { margin-top: 16px; font-size: 13px; color: #ffca28; word-break: break-word; line-height: 1.4; }
+        .btn-main:disabled { opacity: 0.6; }
+        #status { margin-top: 14px; font-size: 13px; color: #ffca28; word-break: break-word; line-height: 1.45; }
         .dl-btn {
             display: block;
             margin-top: 14px;
@@ -94,40 +103,39 @@
 </head>
 <body>
     <div class="card">
-        <h2>IG Downloader v6</h2>
+        <h2>IG Downloader v8</h2>
+        <div class="login-bar">
+            <span id="loginStatus" class="badge-off">Akun IG: Belum Login</span>
+            <button id="btnLogin" class="btn-login" onclick="bukaLoginIG()">Login IG</button>
+        </div>
         <p>Bagikan langsung dari Instagram ke aplikasi ini, atau tempel tautannya di bawah:</p>
         <input type="text" id="igUrl" placeholder="https://www.instagram.com/reel/...">
-        <button id="btnProses" onclick="cariVideo()">Cari Video</button>
+        <button id="btnProses" class="btn-main" onclick="cariVideo()">Cari Video</button>
         <div id="status"></div>
         <div id="hasil"></div>
-
-        <button class="btn-sec" onclick="toggleApiBox()">⚙️ Pengaturan RapidAPI Key (Opsional)</button>
-        <div id="boxApi">
-            <input type="text" id="rapidKeyInput" placeholder="Tempel X-RapidAPI-Key di sini...">
-            <button class="dl-btn" style="margin-top:4px; padding:10px;" onclick="simpanApiKey()">Simpan Kunci</button>
-        </div>
     </div>
 
     <script>
         const BROWSER_UA = 'Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
+        let activeHiddenBrowser = null;
 
         window.addEventListener('DOMContentLoaded', function () {
-            const savedKey = localStorage.getItem('ig_rapidapi_key') || '';
-            document.getElementById('rapidKeyInput').value = savedKey;
+            perbaruiTampilanLogin();
         });
 
-        function toggleApiBox() {
-            const box = document.getElementById('boxApi');
-            box.style.display = box.style.display === 'block' ? 'none' : 'block';
-        }
-
-        function simpanApiKey() {
-            const val = document.getElementById('rapidKeyInput').value.trim();
-            localStorage.setItem('ig_rapidapi_key', val);
-            const status = document.getElementById('status');
-            status.style.color = '#00e676';
-            status.innerText = val ? 'RapidAPI Key tersimpan!' : 'RapidAPI Key dihapus.';
-            document.getElementById('boxApi').style.display = 'none';
+        function perbaruiTampilanLogin() {
+            const userId = localStorage.getItem('ig_logged_uid');
+            const label = document.getElementById('loginStatus');
+            const btn = document.getElementById('btnLogin');
+            if (userId) {
+                label.className = 'badge-on';
+                label.innerText = 'Akun IG: Aktif ✓';
+                btn.innerText = 'Ganti / Logout';
+            } else {
+                label.className = 'badge-off';
+                label.innerText = 'Akun IG: Belum Login';
+                btn.innerText = 'Login IG';
+            }
         }
 
         document.addEventListener('deviceready', function () {
@@ -153,113 +161,141 @@
             }
         }
 
-        // Permintaan HTTP Native Android (Bebas blokir CORS WebView)
-        function nativeRequest(url, options) {
-            const opts = options || {};
-            const method = (opts.method || 'GET').toLowerCase();
-            const headers = Object.assign({ 'User-Agent': BROWSER_UA }, opts.headers || {});
+        // Membuka jendela login Instagram resmi di dalam aplikasi
+        function bukaLoginIG() {
+            if (!window.cordova || !cordova.InAppBrowser) {
+                alert('Fitur login hanya berjalan di aplikasi Android.');
+                return;
+            }
 
-            if (window.cordova && cordova.plugin && cordova.plugin.http) {
-                return new Promise((resolve, reject) => {
-                    const reqOpts = {
-                        method: method,
-                        headers: headers,
-                        timeout: opts.timeout || 12
-                    };
-                    if (opts.data) {
-                        reqOpts.data = opts.data;
-                        reqOpts.serializer = opts.serializer || 'json';
-                    }
-                    cordova.plugin.http.sendRequest(url, reqOpts, function (res) {
-                        resolve({ status: res.status, data: res.data || '' });
-                    }, function (err) {
-                        reject(new Error(err.error || ('HTTP ' + (err.status || 'Error'))));
+            const sudahLogin = Boolean(localStorage.getItem('ig_logged_uid'));
+            const opsi = sudahLogin
+                ? 'location=yes,clearcache=yes,clearsessioncache=yes,zoom=no'
+                : 'location=yes,clearcache=no,clearsessioncache=no,zoom=no';
+
+            if (sudahLogin) {
+                localStorage.removeItem('ig_logged_uid');
+                perbaruiTampilanLogin();
+            }
+
+            const status = document.getElementById('status');
+            status.style.color = '#ffca28';
+            status.innerText = 'Silakan login menggunakan akun IG cadangan. Jendela akan menutup otomatis setelah berhasil masuk...';
+
+            const ref = cordova.InAppBrowser.open('https://www.instagram.com/accounts/login/', '_blank', opsi);
+            let selesaiLogin = false;
+
+            const cekCookieTimer = setInterval(function () {
+                if (selesaiLogin) return;
+                try {
+                    ref.executeScript({ code: 'document.cookie' }, function (res) {
+                        const ck = (res && res[0]) ? res[0] : '';
+                        const uidMatch = ck.match(/(?:^|;\s*)ds_user_id=(\d+)/);
+                        if (uidMatch && uidMatch[1]) {
+                            selesaiLogin = true;
+                            clearInterval(cekCookieTimer);
+                            localStorage.setItem('ig_logged_uid', uidMatch[1]);
+                            perbaruiTampilanLogin();
+                            status.style.color = '#00e676';
+                            status.innerText = 'Berhasil login ke Instagram! Sekarang kamu bisa langsung unduh video.';
+                            setTimeout(function () {
+                                try { ref.close(); } catch (e) {}
+                            }, 800);
+                        }
                     });
-                });
-            } else {
-                // Fallback jika dibuka di browser biasa
-                const fetchOpts = { method: method.toUpperCase(), headers: headers };
-                if (opts.data) {
-                    fetchOpts.body = typeof opts.data === 'string' ? opts.data : JSON.stringify(opts.data);
+                } catch (e) {}
+            }, 1500);
+
+            ref.addEventListener('exit', function () {
+                clearInterval(cekCookieTimer);
+                if (!selesaiLogin) {
+                    status.style.color = '#a0a0b0';
+                    status.innerText = 'Jendela login ditutup.';
                 }
-                return fetch(url, fetchOpts).then(async r => ({
-                    status: r.status,
-                    data: await r.text()
-                }));
-            }
+            });
         }
 
-        function decodeIgUrl(str) {
-            return str
-                .replace(/\\u0026/gi, '&')
-                .replace(/\\u002F/gi, '/')
-                .replace(/\\\//g, '/')
-                .replace(/&amp;/g, '&')
-                .trim();
-        }
-
-        // Ekstrak link .mp4 langsung dari halaman HTML/Embed Instagram
-        function ekstrakDariHtmlIG(html) {
-            if (!html) return null;
-
-            const patterns = [
-                /<meta[^>]+property=["']og:video(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i,
-                /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video(?::secure_url)?["']/i,
-                /"video_url"\s*:\s*"([^"]+)"/i,
-                /"video_versions"\s*:\s*\[\s*\{[^}]*?"url"\s*:\s*"([^"]+)"/i,
-                /(https?:\\\/\\\/[^"'\\\s]+\.mp4[^"'\\\s]*)/i
-            ];
-
-            for (let i = 0; i < patterns.length; i++) {
-                const m = html.match(patterns[i]);
-                if (m && m[1]) {
-                    const decoded = decodeIgUrl(m[1]);
-                    if (decoded.startsWith('http') && !/\.(jpg|jpeg|png|webp)(\?|$)/i.test(decoded)) {
-                        return decoded;
+        function buatSkripEkstraktor(shortcode, storyId) {
+            return `(function(){
+                if (window.__igRunning) return;
+                window.__igRunning = true;
+                window.__igRes = "";
+                function dec(u) {
+                    return u.replace(/\\\\u0026/gi, '&').replace(/\\\\u002F/gi, '/').replace(/\\\\\\//g, '/').replace(/&amp;/g, '&').trim();
+                }
+                function findInText(txt) {
+                    if (!txt) return null;
+                    var m1 = txt.match(/"video_versions"\\s*:\\s*\\[\\s*\\{[^}]*?"url"\\s*:\\s*"([^"]+)"/i);
+                    if (m1 && m1[1]) return dec(m1[1]);
+                    var m2 = txt.match(/"video_url"\\s*:\\s*"([^"]+)"/i);
+                    if (m2 && m2[1]) return dec(m2[1]);
+                    return null;
+                }
+                function scToId(sc) {
+                    if (!sc) return null;
+                    var alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+                    var id = BigInt(0);
+                    var c = sc.slice(0, 11);
+                    for (var i = 0; i < c.length; i++) {
+                        var idx = alpha.indexOf(c[i]);
+                        if (idx === -1) return null;
+                        id = id * BigInt(64) + BigInt(idx);
                     }
+                    return id.toString();
                 }
-            }
-            return null;
-        }
-
-        // Pemindai JSON universal untuk API pihak ketiga
-        function ekstrakDariJson(rawText) {
-            if (!rawText) return null;
-            let data;
-            try {
-                data = JSON.parse(rawText);
-            } catch (e) {
-                return ekstrakDariHtmlIG(rawText);
-            }
-
-            let kandidatVideo = null;
-            let kandidatUmum = null;
-
-            function telusuri(node) {
-                if (!node || kandidatVideo) return;
-                if (typeof node === 'string') {
-                    const s = decodeIgUrl(node);
-                    if (!s.startsWith('http')) return;
-                    if (s.includes('instagram.com/reel/') || s.includes('instagram.com/p/')) return;
-                    if (/\.(jpg|jpeg|png|webp)(\?|$)/i.test(s)) return;
-
-                    if (/\.mp4(\?|$)/i.test(s) || s.includes('cdninstagram.com') || s.includes('fbcdn.net')) {
-                        kandidatVideo = s;
-                    } else if (!kandidatUmum && (s.includes('download') || s.includes('video') || s.includes('media') || s.includes('cdn'))) {
-                        kandidatUmum = s;
+                (async function(){
+                    try {
+                        var html = document.documentElement ? document.documentElement.innerHTML : '';
+                        var direct = findInText(html);
+                        if (direct && direct.indexOf('http') === 0) {
+                            window.__igRes = JSON.stringify({ ok: true, url: direct });
+                            return;
+                        }
+                        var pathSc = (location.pathname.match(/\\/(?:reel|reels|p|tv)\\/([A-Za-z0-9_-]+)/i) || [])[1];
+                        var finalSc = ${JSON.stringify(shortcode)} || pathSc;
+                        var idMatch = html.match(/"media_id"\\s*:\\s*"(\\d+)"/i) || html.match(/"pk"\\s*:\\s*"(\\d{10,})"/i);
+                        var mediaId = ${JSON.stringify(storyId)} || (idMatch ? idMatch[1] : scToId(finalSc));
+                        var csrfMatch = document.cookie.match(/(?:^|;\\s*)csrftoken=([^;]+)/);
+                        var csrf = csrfMatch ? csrfMatch[1] : '';
+                        if (mediaId) {
+                            var r = await fetch('/api/v1/media/' + mediaId + '/info/', {
+                                method: 'GET',
+                                credentials: 'include',
+                                headers: {
+                                    'X-IG-App-ID': '936619743392459',
+                                    'X-CSRFToken': csrf,
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            });
+                            var txt = await r.text();
+                            var apiUrl = findInText(txt);
+                            if (apiUrl && apiUrl.indexOf('http') === 0) {
+                                window.__igRes = JSON.stringify({ ok: true, url: apiUrl });
+                                return;
+                            }
+                            if (txt.indexOf('login_required') !== -1 || txt.indexOf('checkpoint_required') !== -1) {
+                                window.__igRes = JSON.stringify({ ok: false, err: 'NEED_LOGIN' });
+                                return;
+                            }
+                        }
+                        var v = document.querySelector('video');
+                        if (v && v.src && v.src.indexOf('http') === 0) {
+                            window.__igRes = JSON.stringify({ ok: true, url: v.src });
+                            return;
+                        }
+                        if (location.pathname.indexOf('/accounts/login') !== -1) {
+                            window.__igRes = JSON.stringify({ ok: false, err: 'NEED_LOGIN' });
+                            return;
+                        }
+                        window.__igRes = JSON.stringify({ ok: false, err: 'NOT_FOUND' });
+                    } catch (e) {
+                        window.__igRes = JSON.stringify({ ok: false, err: String(e) });
                     }
-                } else if (Array.isArray(node)) {
-                    for (let i = 0; i < node.length; i++) telusuri(node[i]);
-                } else if (typeof node === 'object') {
-                    for (const key in node) telusuri(node[key]);
-                }
-            }
-
-            telusuri(data);
-            return kandidatVideo || kandidatUmum;
+                })();
+            })();`;
         }
 
-        async function cariVideo() {
+        function cariVideo() {
             const rawUrl = document.getElementById('igUrl').value.trim();
             const status = document.getElementById('status');
             const hasil = document.getElementById('hasil');
@@ -273,111 +309,100 @@
                 return;
             }
 
+            if (!window.cordova || !cordova.InAppBrowser) {
+                status.style.color = '#ff5252';
+                status.innerText = 'Harus dijalankan di aplikasi Android.';
+                return;
+            }
+
             const cleanUrl = rawUrl.split('?')[0].replace(/\\+$/, '');
             const scMatch = cleanUrl.match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+            const storyMatch = cleanUrl.match(/instagram\.com\/stories\/[^\/]+\/(\d+)/i);
             const shortcode = scMatch ? scMatch[1] : null;
+            const storyId = storyMatch ? storyMatch[1] : null;
+
+            if (activeHiddenBrowser) {
+                try { activeHiddenBrowser.close(); } catch (e) {}
+                activeHiddenBrowser = null;
+            }
 
             btn.disabled = true;
             status.style.color = '#ffca28';
-            status.innerText = 'Sedang menarik video (Native Android)...';
+            status.innerText = 'Membuka sesi Instagram untuk menarik video...';
 
-            let videoUrl = null;
-            let logError = [];
+            const hiddenRef = cordova.InAppBrowser.open(
+                cleanUrl,
+                '_blank',
+                'hidden=yes,clearcache=no,clearsessioncache=no,mediaPlaybackRequiresUserAction=yes'
+            );
+            activeHiddenBrowser = hiddenRef;
 
-            // JALUR 0: RapidAPI Key (Jika diisi pengguna)
-            const rapidKey = (localStorage.getItem('ig_rapidapi_key') || '').trim();
-            if (rapidKey && !videoUrl) {
-                const rapidEndpoints = [
-                    {
-                        url: 'https://instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com/get-info-rapidapi?url=' + encodeURIComponent(cleanUrl),
-                        host: 'instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com'
-                    },
-                    {
-                        url: 'https://instagram-scraper-api2.p.rapidapi.com/v1/post_info?code_or_id_or_url=' + encodeURIComponent(cleanUrl),
-                        host: 'instagram-scraper-api2.p.rapidapi.com'
-                    }
-                ];
-                for (let r = 0; r < rapidEndpoints.length && !videoUrl; r++) {
-                    try {
-                        status.innerText = `Mencoba RapidAPI (${r + 1})...`;
-                        const rRes = await nativeRequest(rapidEndpoints[r].url, {
-                            method: 'GET',
-                            headers: {
-                                'x-rapidapi-key': rapidKey,
-                                'x-rapidapi-host': rapidEndpoints[r].host
-                            }
-                        });
-                        videoUrl = ekstrakDariJson(rRes.data);
-                        if (!videoUrl) logError.push(`Rapid${r + 1}: kosong`);
-                    } catch (e) {
-                        logError.push(`Rapid${r + 1}: ${e.message}`);
-                    }
-                }
-            }
+            let selesai = false;
+            let pollTimer = null;
 
-            // JALUR 1: Langsung ke Instagram Embed via Native HTTP (Tanpa API pihak ketiga)
-            if (shortcode && !videoUrl) {
-                const igTargets = [
-                    `https://www.instagram.com/reel/${shortcode}/embed/captioned/`,
-                    `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
-                    `https://www.instagram.com/reel/${shortcode}/`
-                ];
-                for (let k = 0; k < igTargets.length && !videoUrl; k++) {
-                    try {
-                        status.innerText = `Mengambil langsung dari IG (${k + 1})...`;
-                        const igRes = await nativeRequest(igTargets[k], {
-                            method: 'GET',
-                            headers: {
-                                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                                'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
-                            }
-                        });
-                        videoUrl = ekstrakDariHtmlIG(igRes.data);
-                        if (!videoUrl) logError.push(`IG${k + 1}: tidak ada video`);
-                    } catch (e) {
-                        logError.push(`IG${k + 1}: ${e.message}`);
-                    }
-                }
-            }
-
-            // JALUR 2: Server Publik via Native HTTP (Bebas blokir CORS)
-            const publicApis = [
-                {
-                    url: 'https://api.vreden.my.id/api/igdownload?url=' + encodeURIComponent(cleanUrl),
-                    method: 'GET'
-                },
-                {
-                    url: 'https://api.siputzx.my.id/api/d/igdl?url=' + encodeURIComponent(cleanUrl),
-                    method: 'GET'
-                },
-                {
-                    url: 'https://api.cobalt.best/',
-                    method: 'POST',
-                    data: { url: cleanUrl, videoQuality: '1080' },
-                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }
-                }
-            ];
-            for (let p = 0; p < publicApis.length && !videoUrl; p++) {
-                try {
-                    status.innerText = `Mencoba server publik ${p + 1}...`;
-                    const pRes = await nativeRequest(publicApis[p].url, publicApis[p]);
-                    videoUrl = ekstrakDariJson(pRes.data);
-                    if (!videoUrl) logError.push(`Pub${p + 1}: kosong`);
-                } catch (e) {
-                    logError.push(`Pub${p + 1}: ${e.message}`);
-                }
-            }
-
-            if (videoUrl) {
-                status.style.color = '#00e676';
-                status.innerText = 'Video siap! Ketuk tombol hijau di bawah untuk mengunduh:';
-                tampilkanKartuDownload(videoUrl, 'IG_Video_' + Date.now() + '.mp4', true);
-            } else {
+            const batasWaktu = setTimeout(function () {
+                if (selesai) return;
+                selesai = true;
+                clearInterval(pollTimer);
+                try { hiddenRef.close(); } catch (e) {}
+                btn.disabled = false;
                 status.style.color = '#ff5252';
-                status.innerText = 'Gagal (' + logError.slice(0, 3).join(' | ') + '). Pastikan akun publik atau tempel RapidAPI Key.';
+                status.innerText = 'Waktu habis. Ketuk tombol "Login IG" di atas untuk masuk/memperbarui sesi akun.';
+            }, 16000);
+
+            function jalankanEkstraksi() {
+                if (selesai) return;
+                const skrip = buatSkripEkstraktor(shortcode, storyId);
+                hiddenRef.executeScript({ code: skrip }, function () {});
+
+                if (!pollTimer) {
+                    pollTimer = setInterval(function () {
+                        if (selesai) return;
+                        hiddenRef.executeScript({ code: 'window.__igRes' }, function (res) {
+                            const rawRes = res && res[0];
+                            if (!rawRes) return;
+                            let parsed = null;
+                            try { parsed = JSON.parse(rawRes); } catch (e) {}
+                            if (!parsed) return;
+
+                            selesai = true;
+                            clearInterval(pollTimer);
+                            clearTimeout(batasWaktu);
+                            try { hiddenRef.close(); } catch (e) {}
+                            btn.disabled = false;
+
+                            if (parsed.ok && parsed.url) {
+                                status.style.color = '#00e676';
+                                status.innerText = 'Video siap! Ketuk tombol hijau di bawah untuk mengunduh:';
+                                tampilkanKartuDownload(parsed.url, 'IG_Video_' + Date.now() + '.mp4', true);
+                            } else if (parsed.err === 'NEED_LOGIN') {
+                                localStorage.removeItem('ig_logged_uid');
+                                perbaruiTampilanLogin();
+                                status.style.color = '#ff5252';
+                                status.innerText = 'Instagram meminta login/verifikasi. Ketuk tombol "Login IG" di atas terlebih dahulu.';
+                            } else {
+                                status.style.color = '#ff5252';
+                                status.innerText = 'Video tidak ditemukan (' + (parsed.err || 'kosong') + '). Pastikan tautan berupa video/Reels dan akun sudah Login IG.';
+                            }
+                        });
+                    }, 600);
+                }
             }
 
-            btn.disabled = false;
+            hiddenRef.addEventListener('loadstop', function () {
+                setTimeout(jalankanEkstraksi, 700);
+            });
+
+            hiddenRef.addEventListener('loaderror', function () {
+                if (selesai) return;
+                selesai = true;
+                clearInterval(pollTimer);
+                clearTimeout(batasWaktu);
+                try { hiddenRef.close(); } catch (e) {}
+                btn.disabled = false;
+                status.style.color = '#ff5252';
+                status.innerText = 'Gagal memuat halaman Instagram. Periksa koneksi internet.';
+            });
         }
 
         function tampilkanKartuDownload(mediaUrl, fileName, showPreview) {
@@ -406,7 +431,6 @@
             status.style.color = '#ffca28';
             status.innerText = 'Menyimpan video langsung ke folder Download HP...';
 
-            // Jalur Utama: Native Android Download (Bebas CORS & hemat memori)
             if (window.cordova && cordova.plugin && cordova.plugin.http && cordova.file) {
                 const targetPath = cordova.file.externalRootDirectory + 'Download/' + fileName;
                 cordova.plugin.http.downloadFile(
