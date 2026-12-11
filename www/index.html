@@ -97,14 +97,30 @@
             justify-content: space-between;
             align-items: center;
             margin-top: 10px;
+            gap: 8px;
+        }
+        .btn-group-left {
+            display: flex;
+            gap: 8px;
         }
         .btn-paste {
             background: #1e1e24;
-            color: #b8b8c4;
+            color: #d2d2dc;
             border: 1px solid #2c2c35;
             border-radius: 8px;
-            padding: 6px 12px;
+            padding: 7px 12px;
             font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-force {
+            background: rgba(255, 42, 95, 0.14);
+            color: #ff6b8b;
+            border: 1px solid rgba(255, 42, 95, 0.4);
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700;
             cursor: pointer;
         }
         .hint-text {
@@ -117,11 +133,25 @@
             padding: 12px 14px;
             border-radius: 10px;
             background: #1a1a20;
+            border: 1px solid #282832;
             font-size: 13px;
             color: #ffca28;
             display: none;
-            line-height: 1.45;
+            line-height: 1.5;
             word-break: break-word;
+        }
+        .force-inline-btn {
+            display: inline-block;
+            margin-top: 10px;
+            background: linear-gradient(90deg, #ff2a5f, #e53935);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
         }
 
         .guide-card {
@@ -148,7 +178,7 @@
         .sheet-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.72);
+            background: rgba(0, 0, 0, 0.75);
             display: none;
             align-items: flex-end;
             z-index: 999;
@@ -306,8 +336,11 @@
         </div>
 
         <div class="helper-actions">
-            <button class="btn-paste" onclick="tempelClipboard()">Tempel Link</button>
-            <span class="hint-text">Mendukung /share/, /reel/, & /p/</span>
+            <div class="btn-group-left">
+                <button class="btn-paste" onclick="tempelClipboard()">Tempel Link</button>
+                <button class="btn-force" onclick="modePaksaTangkap()">Mode Paksa</button>
+            </div>
+            <span class="hint-text">/share/ &bull; /reel/ &bull; /p/</span>
         </div>
 
         <div id="statusBox"></div>
@@ -315,9 +348,9 @@
         <div class="guide-card">
             <h4>Cara Penggunaan (Tanpa Login):</h4>
             <ol>
-                <li>Buka Instagram $\rightarrow$ ketuk <b>Bagikan (Share)</b> pada video/Reels $\rightarrow$ pilih <b>InSaver</b>.</li>
-                <li>Atau salin tautan postingan IG lalu ketuk <b>Tempel Link</b> di atas.</li>
-                <li>Pilih resolusi pada kartu <b>Opsi Unduhan</b> (1080p / 720p / 360p) lalu ketuk <b>Unduh</b>.</li>
+                <li>Buka Instagram &rarr; ketuk <b>Bagikan (Share)</b> pada video/Reels &rarr; pilih <b>InSaver</b>.</li>
+                <li>Atau tempel tautan lalu ketuk <b>Unduh</b> (mesin otomatis menyedot video tanpa login).</li>
+                <li>Jika jaringan operator memblokir API, ketuk <b>Mode Paksa</b> untuk menangkap stream video langsung dari pemutar.</li>
             </ol>
         </div>
     </div>
@@ -364,15 +397,24 @@
             }
         }, false);
 
-        function setStatus(teks, warna) {
+        function setStatus(teks, warna, tampilkanTombolPaksa) {
             const box = document.getElementById('statusBox');
             if (!teks) {
                 box.style.display = 'none';
+                box.innerHTML = '';
                 return;
             }
             box.style.display = 'block';
             box.style.color = warna || '#ffca28';
             box.innerText = teks;
+
+            if (tampilkanTombolPaksa) {
+                const btn = document.createElement('button');
+                btn.className = 'force-inline-btn';
+                btn.innerText = 'Jalankan Mode Paksa (Tangkap Langsung)';
+                btn.onclick = modePaksaTangkap;
+                box.appendChild(btn);
+            }
         }
 
         function hapusUrl() {
@@ -403,7 +445,6 @@
             }
         }
 
-        // Helper HTTP Native (Bebas CORS & Mendukung Redirect)
         function nativeRequest(url, options) {
             return new Promise((resolve, reject) => {
                 if (window.cordova && cordova.plugin && cordova.plugin.http && cordova.plugin.http.sendRequest) {
@@ -435,18 +476,87 @@
                 .trim();
         }
 
-        function ekstrakShortcode(url) {
-            const m = url.match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
-            return m ? m[1] : null;
+        function ekstrakShortcodeDariTeks(teks) {
+            if (!teks) return null;
+            let decoded = teks;
+            try { decoded = decodeURIComponent(teks); } catch (e) {}
+            const m = decoded.match(/(?:\/reel\/|\/reels\/|\/p\/|\/tv\/)([A-Za-z0-9_-]{6,})/i);
+            if (m && m[1]) return m[1];
+            const m2 = decoded.match(/"shortcode"\s*:\s*"([A-Za-z0-9_-]{6,})"/);
+            return m2 ? m2[1] : null;
         }
 
-        // Ubah link /share/XXXX menjadi URL kanonik /reel/XXXX/
-        async function resolveShareLink(rawUrl) {
-            const clean = rawUrl.split('?')[0];
-            if (!clean.includes('/share/')) return clean;
-
+        function shortcodeToMediaId(shortcode) {
             try {
-                const res = await nativeRequest(clean, {
+                const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+                let id = BigInt(0);
+                for (let i = 0; i < shortcode.length; i++) {
+                    const idx = alphabet.indexOf(shortcode[i]);
+                    if (idx === -1) return null;
+                    id = id * BigInt(64) + BigInt(idx);
+                }
+                return id.toString();
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Dekoder JS Obfuscated (Dean Edwards Packer) yang dipakai SaveIG / SnapSave
+        function unpackDeanEdwards(packed) {
+            try {
+                const match = packed.match(/eval\(function\(p,a,c,k,e,[dr]\)\{[\s\S]*?\}\('([\s\S]*?)',\s*(\d+),\s*(\d+),\s*'([\s\S]*?)'\.split\('\|'\)/);
+                if (!match) return packed;
+                let p = match[1].replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+                const a = parseInt(match[2], 10);
+                let c = parseInt(match[3], 10);
+                const k = match[4].split('|');
+
+                function encodeBase(num, radix) {
+                    const chars = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                    if (num < radix) return chars[num];
+                    return encodeBase(Math.floor(num / radix), radix) + chars[num % radix];
+                }
+
+                while (c--) {
+                    if (k[c]) {
+                        const token = encodeBase(c, a);
+                        p = p.replace(new RegExp('\\b' + token + '\\b', 'g'), k[c]);
+                    }
+                }
+                return p;
+            } catch (e) {
+                return packed;
+            }
+        }
+
+        // LAPISAN 1: Bongkar tautan /share/... menjadi shortcode & URL kanonik
+        async function resolveShareLinkPaksa(rawUrl) {
+            const clean = rawUrl.split('?')[0];
+            const directSc = ekstrakShortcodeDariTeks(clean);
+            if (directSc) {
+                return { shortcode: directSc, canonicalUrl: `https://www.instagram.com/reel/${directSc}/` };
+            }
+
+            // Coba baca header Location tanpa auto-redirect (menangkap redirect ke /accounts/login/?next=...)
+            try {
+                const resNoRedir = await nativeRequest(clean, {
+                    method: 'get',
+                    headers: { 'User-Agent': BROWSER_UA },
+                    followRedirect: false,
+                    timeout: 10
+                });
+                const headers = resNoRedir.headers || {};
+                const locKey = Object.keys(headers).find(k => k.toLowerCase() === 'location');
+                const locVal = locKey ? headers[locKey] : '';
+                const scFromLoc = ekstrakShortcodeDariTeks(locVal) || ekstrakShortcodeDariTeks(resNoRedir.data);
+                if (scFromLoc) {
+                    return { shortcode: scFromLoc, canonicalUrl: `https://www.instagram.com/reel/${scFromLoc}/` };
+                }
+            } catch (e) {}
+
+            // Coba baca dengan followRedirect: true
+            try {
+                const resRedir = await nativeRequest(clean, {
                     method: 'get',
                     headers: {
                         'User-Agent': BROWSER_UA,
@@ -455,184 +565,289 @@
                     followRedirect: true,
                     timeout: 12
                 });
-
-                if (res.url && ekstrakShortcode(res.url)) {
-                    return res.url.split('?')[0];
-                }
-                if (res.data) {
-                    const canonMatch = res.data.match(/https:\/\/www\.instagram\.com\/(?:reel|p|tv)\/[A-Za-z0-9_-]+/i);
-                    if (canonMatch && canonMatch[0]) return canonMatch[0];
+                const sc = ekstrakShortcodeDariTeks(resRedir.url) || ekstrakShortcodeDariTeks(resRedir.data);
+                if (sc) {
+                    return { shortcode: sc, canonicalUrl: `https://www.instagram.com/reel/${sc}/` };
                 }
             } catch (e) {}
-            return clean;
+
+            return { shortcode: null, canonicalUrl: clean };
         }
 
-        // JALUR 1: Halaman Embed Publik Instagram (Tanpa Login)
-        async function jalurEmbedPublik(shortcode) {
-            if (!shortcode) return null;
-            const embedUrl = `https://www.instagram.com/p/${shortcode}/embed/captioned/`;
-            const res = await nativeRequest(embedUrl, {
-                method: 'get',
-                headers: {
-                    'User-Agent': BROWSER_UA,
-                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                    'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
-                },
-                followRedirect: true,
-                timeout: 12
+        // LAPISAN 2: Mesin Chromium Tersembunyi (Tanpa Login)
+        function mesinWebViewTanpaLogin(targetUrl, knownShortcode) {
+            return new Promise((resolve) => {
+                if (!window.cordova || !cordova.InAppBrowser) {
+                    resolve(null);
+                    return;
+                }
+
+                const startUrl = knownShortcode
+                    ? `https://www.instagram.com/p/${knownShortcode}/embed/captioned/`
+                    : targetUrl;
+
+                const hiddenWin = cordova.InAppBrowser.open(
+                    startUrl,
+                    '_blank',
+                    'hidden=yes,location=no,clearcache=no,clearsessioncache=no'
+                );
+
+                let selesai = false;
+                let percobaan = 0;
+                let sudahRedirectEmbed = !!knownShortcode;
+
+                function tutupDanSelesai(hasil) {
+                    if (selesai) return;
+                    selesai = true;
+                    try { hiddenWin.close(); } catch (e) {}
+                    resolve(hasil);
+                }
+
+                const timeoutId = setTimeout(() => tutupDanSelesai(null), 16000);
+
+                const scriptEkstrak = `
+                    (function() {
+                        try {
+                            var href = window.location.href || '';
+                            var decodedHref = href;
+                            try { decodedHref = decodeURIComponent(href); } catch (e) {}
+                            var scMatch = decodedHref.match(/(?:\\/reel\\/|\\/reels\\/|\\/p\\/|\\/tv\\/)([A-Za-z0-9_-]{6,})/i);
+                            var foundSc = scMatch ? scMatch[1] : '';
+
+                            var videos = [];
+                            var thumb = '';
+                            var username = '@instagram';
+                            var caption = 'Video Instagram';
+
+                            var metaImg = document.querySelector('meta[property="og:image"]');
+                            if (metaImg && metaImg.content) thumb = metaImg.content;
+                            var embImg = document.querySelector('.EmbeddedMediaImage');
+                            if (embImg && embImg.src) thumb = embImg.src;
+
+                            var userEl = document.querySelector('.UsernameText');
+                            if (userEl && userEl.textContent) username = '@' + userEl.textContent.trim().replace(/^@/, '');
+
+                            var capEl = document.querySelector('.Caption');
+                            if (capEl && capEl.textContent) caption = capEl.textContent.trim();
+
+                            // 1. Cek tag <video> & <source> langsung
+                            var vidTags = document.querySelectorAll('video, video source');
+                            for (var i = 0; i < vidTags.length; i++) {
+                                var s = vidTags[i].currentSrc || vidTags[i].src || '';
+                                if (s.indexOf('http') === 0 && s.indexOf('blob:') !== 0) {
+                                    videos.push({ url: s, width: 720, height: 1280 });
+                                }
+                            }
+
+                            // 2. Cek Performance Resource (stream .mp4 yang dimuat browser)
+                            if (window.performance && performance.getEntriesByType) {
+                                var resList = performance.getEntriesByType('resource') || [];
+                                for (var r = 0; r < resList.length; r++) {
+                                    var rName = resList[r].name || '';
+                                    if (rName.indexOf('.mp4') !== -1 && rName.indexOf('http') === 0) {
+                                        videos.push({ url: rName, width: 720, height: 1280 });
+                                    }
+                                }
+                            }
+
+                            // 3. Cek semua script JSON di halaman
+                            var html = document.documentElement.innerHTML || '';
+                            var vvMatch = html.match(/"video_versions"\\s*:\\s*(\\[[^\\]]+\\])/);
+                            if (vvMatch && vvMatch[1]) {
+                                try {
+                                    var arr = JSON.parse(vvMatch[1].replace(/\\\\\\//g, '/'));
+                                    for (var j = 0; j < arr.length; j++) {
+                                        if (arr[j].url) {
+                                            videos.push({
+                                                url: arr[j].url.replace(/\\\\u0026/g, '&'),
+                                                width: arr[j].width || 720,
+                                                height: arr[j].height || 1280
+                                            });
+                                        }
+                                    }
+                                } catch (e) {}
+                            }
+
+                            var vuMatch = html.match(/"video_url"\\s*:\\s*"([^"]+)"/);
+                            if (vuMatch && vuMatch[1]) {
+                                var cleanVu = vuMatch[1].replace(/\\\\u0026/g, '&').replace(/\\\\\\//g, '/');
+                                if (cleanVu.indexOf('http') === 0) {
+                                    videos.push({ url: cleanVu, width: 720, height: 1280 });
+                                }
+                            }
+
+                            return JSON.stringify({
+                                href: href,
+                                shortcode: foundSc,
+                                videos: videos,
+                                thumb: thumb,
+                                username: username,
+                                caption: caption
+                            });
+                        } catch (err) {
+                            return JSON.stringify({ error: err.message });
+                        }
+                    })()
+                `;
+
+                function pollWebView() {
+                    if (selesai) return;
+                    percobaan++;
+                    hiddenWin.executeScript({ code: scriptEkstrak }, function (res) {
+                        if (selesai) return;
+                        let data = null;
+                        try { data = res && res[0] ? JSON.parse(res[0]) : null; } catch (e) {}
+
+                        if (data && data.videos && data.videos.length > 0) {
+                            clearTimeout(timeoutId);
+                            tutupDanSelesai(data);
+                            return;
+                        }
+
+                        // Jika /share/... berhasil diarahkan ke shortcode tapi belum ke halaman embed, pindah ke embed sekarang
+                        if (data && data.shortcode && !sudahRedirectEmbed) {
+                            sudahRedirectEmbed = true;
+                            hiddenWin.executeScript({
+                                code: `window.location.href = 'https://www.instagram.com/p/${data.shortcode}/embed/captioned/';`
+                            });
+                            setTimeout(pollWebView, 1500);
+                            return;
+                        }
+
+                        if (percobaan < 7) {
+                            setTimeout(pollWebView, 1200);
+                        } else {
+                            clearTimeout(timeoutId);
+                            tutupDanSelesai(data && data.shortcode ? { shortcode: data.shortcode, videos: [] } : null);
+                        }
+                    });
+                }
+
+                hiddenWin.addEventListener('loadstop', function () {
+                    setTimeout(pollWebView, 800);
+                });
+                hiddenWin.addEventListener('loaderror', function () {
+                    if (!sudahRedirectEmbed) return;
+                    clearTimeout(timeoutId);
+                    tutupDanSelesai(null);
+                });
             });
+        }
 
-            const html = res.data || '';
-            let videos = [];
-            let thumb = '';
-            let username = '@instagram';
-            let caption = 'Video Instagram';
-
-            // Cari array video_versions (berisi 1080p, 720p, 360p)
-            const vvMatch = html.match(/"video_versions"\s*:\s*(\[[^\]]+\])/);
-            if (vvMatch && vvMatch[1]) {
+        // LAPISAN 3: Jalur HTTP Langsung (Embed + GraphQL + Multi-Scraper Unpacker)
+        async function mesinHttpPaksa(shortcode, canonicalUrl) {
+            // 3A. Embed Publik Instagram
+            if (shortcode) {
                 try {
-                    const parsed = JSON.parse(vvMatch[1].replace(/\\\//g, '/'));
-                    videos = parsed.map(v => ({
-                        url: decodeIgStr(v.url),
-                        width: v.width || 0,
-                        height: v.height || 0
-                    })).filter(v => v.url.startsWith('http'));
+                    const res = await nativeRequest(`https://www.instagram.com/p/${shortcode}/embed/captioned/`, {
+                        method: 'get',
+                        headers: {
+                            'User-Agent': BROWSER_UA,
+                            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+                        },
+                        followRedirect: true,
+                        timeout: 10
+                    });
+                    const html = res.data || '';
+                    let videos = [];
+                    const vvMatch = html.match(/"video_versions"\s*:\s*(\[[^\]]+\])/);
+                    if (vvMatch && vvMatch[1]) {
+                        const parsed = JSON.parse(vvMatch[1].replace(/\\\//g, '/'));
+                        videos = parsed.map(v => ({
+                            url: decodeIgStr(v.url),
+                            width: v.width || 0,
+                            height: v.height || 0
+                        })).filter(v => v.url.startsWith('http'));
+                    }
+                    if (videos.length === 0) {
+                        const vuMatch = html.match(/"video_url"\s*:\s*"([^"]+)"/);
+                        if (vuMatch && vuMatch[1]) {
+                            const u = decodeIgStr(vuMatch[1]);
+                            if (u.startsWith('http')) videos.push({ url: u, width: 720, height: 1280 });
+                        }
+                    }
+                    if (videos.length > 0) {
+                        const imgMatch = html.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i);
+                        return {
+                            videos,
+                            thumb: imgMatch ? decodeIgStr(imgMatch[1]) : '',
+                            username: '@instagram',
+                            caption: 'Video Instagram'
+                        };
+                    }
                 } catch (e) {}
             }
 
-            // Cadangan single video_url di embed JSON
-            if (videos.length === 0) {
-                const vuMatch = html.match(/"video_url"\s*:\s*"([^"]+)"/);
-                if (vuMatch && vuMatch[1]) {
-                    const u = decodeIgStr(vuMatch[1]);
-                    if (u.startsWith('http')) {
-                        videos.push({ url: u, width: 720, height: 1280 });
-                    }
-                }
-            }
-
-            if (videos.length === 0) return null;
-
-            const imgMatch = html.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i) || html.match(/"display_url"\s*:\s*"([^"]+)"/);
-            if (imgMatch && imgMatch[1]) thumb = decodeIgStr(imgMatch[1]);
-
-            const userMatch = html.match(/class="UsernameText"[^>]*>([^<]+)</i) || html.match(/"username"\s*:\s*"([^"]+)"/);
-            if (userMatch && userMatch[1]) username = '@' + userMatch[1].replace(/^@/, '').trim();
-
-            const capMatch = html.match(/class="Caption"[^>]*>([\s\S]*?)<\/div>/i);
-            if (capMatch && capMatch[1]) {
-                caption = capMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-            }
-
-            return { videos, thumb, username, caption };
-        }
-
-        // JALUR 2: Instagram Guest GraphQL API (Tanpa Login)
-        async function jalurGraphqlTamu(shortcode) {
-            if (!shortcode) return null;
-            const res = await nativeRequest('https://www.instagram.com/graphql/query', {
-                method: 'post',
-                serializer: 'urlencoded',
-                data: {
-                    variables: JSON.stringify({ shortcode: shortcode }),
-                    doc_id: '8845758582119845'
-                },
-                headers: {
-                    'User-Agent': BROWSER_UA,
-                    'X-IG-App-ID': '936619743392459',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Referer': `https://www.instagram.com/reel/${shortcode}/`
-                },
-                timeout: 12
-            });
-
-            const json = JSON.parse(res.data || '{}');
-            const media = json && json.data && (json.data.xdt_shortcode_media || json.data.shortcode_media);
-            if (!media) return null;
-
-            let videos = [];
-            if (Array.isArray(media.video_versions)) {
-                videos = media.video_versions.map(v => ({
-                    url: v.url,
-                    width: v.width || 0,
-                    height: v.height || 0
-                }));
-            }
-            if (videos.length === 0 && media.video_url) {
-                videos.push({ url: media.video_url, width: 720, height: 1280 });
-            }
-            if (videos.length === 0) return null;
-
-            const thumb = media.display_url || media.thumbnail_src || '';
-            const username = media.owner && media.owner.username ? '@' + media.owner.username : '@instagram';
-            let caption = 'Video Instagram';
-            try {
-                caption = media.edge_media_to_caption.edges[0].node.text || caption;
-            } catch (e) {}
-
-            return { videos, thumb, username, caption };
-        }
-
-        // JALUR 3: Server Ekstraktor Web via HTTP Native (Bebas CORS)
-        async function jalurEkstraktorWeb(cleanUrl) {
-            const endpoints = [
+            // 3B. Multi-Scraper dengan Dean Edwards Unpacker
+            const targetLink = shortcode ? `https://www.instagram.com/reel/${shortcode}/` : canonicalUrl;
+            const scrapers = [
                 {
                     url: 'https://v3.saveig.app/api/ajaxSearch',
-                    data: { q: cleanUrl, t: 'media', lang: 'id' },
+                    data: { q: targetLink, t: 'media', lang: 'id' },
                     origin: 'https://saveig.app'
                 },
                 {
-                    url: 'https://snapins.ai/action.php',
-                    data: { url: cleanUrl },
-                    origin: 'https://snapins.ai'
+                    url: 'https://snapsave.app/action.php?lang=id',
+                    data: { url: targetLink },
+                    origin: 'https://snapsave.app'
+                },
+                {
+                    url: 'https://sssinstagram.com/api/ig/post',
+                    data: { url: targetLink },
+                    origin: 'https://sssinstagram.com'
+                },
+                {
+                    url: 'https://fastdl.app/api/convert',
+                    data: { url: targetLink },
+                    origin: 'https://fastdl.app'
                 }
             ];
 
-            for (let i = 0; i < endpoints.length; i++) {
-                const ep = endpoints[i];
+            for (let i = 0; i < scrapers.length; i++) {
+                const sp = scrapers[i];
                 try {
-                    const res = await nativeRequest(ep.url, {
+                    const res = await nativeRequest(sp.url, {
                         method: 'post',
                         serializer: 'urlencoded',
-                        data: ep.data,
+                        data: sp.data,
                         headers: {
                             'User-Agent': BROWSER_UA,
-                            'Origin': ep.origin,
-                            'Referer': ep.origin + '/',
+                            'Origin': sp.origin,
+                            'Referer': sp.origin + '/',
                             'X-Requested-With': 'XMLHttpRequest'
                         },
-                        timeout: 14
+                        timeout: 12
                     });
 
-                    const raw = res.data || '';
-                    let html = raw;
+                    let body = res.data || '';
                     try {
-                        const parsed = JSON.parse(raw);
-                        if (parsed.data) html = parsed.data;
-                        if (Array.isArray(parsed.data) && parsed.data[0] && parsed.data[0].download_link) {
-                            return {
-                                videos: parsed.data.map(d => ({ url: d.download_link, width: 720, height: 1280 })),
-                                thumb: parsed.data[0].thumbnail || '',
-                                username: '@instagram',
-                                caption: 'Video Instagram'
-                            };
+                        const j = JSON.parse(body);
+                        if (typeof j.data === 'string') body = j.data;
+                        if (Array.isArray(j.url)) {
+                            const directArr = j.url.filter(u => u && u.url).map(u => ({ url: u.url, width: 720, height: 1280 }));
+                            if (directArr.length > 0) {
+                                return { videos: directArr, thumb: j.thumb || '', username: '@instagram', caption: 'Video Instagram' };
+                            }
                         }
                     } catch (e) {}
 
-                    // Cari semua tautan unduhan MP4 di dalam balasan
+                    // Dekode jika dibungkus eval(function(p,a,c,k,e,d)...)
+                    if (body.includes('eval(function(p,a,c,k,e,')) {
+                        body = unpackDeanEdwards(body);
+                    }
+
                     const links = [];
                     const hrefRegex = /href="(https?:\/\/[^"]+)"/gi;
                     let m;
-                    while ((m = hrefRegex.exec(html)) !== null) {
+                    while ((m = hrefRegex.exec(body)) !== null) {
                         const u = decodeIgStr(m[1]);
-                        if ((u.includes('.mp4') || u.includes('dl.snapcdn') || u.includes('cdninstagram') || u.includes('fbcdn')) && !u.includes('javascript:')) {
+                        if ((u.includes('.mp4') || u.includes('rapidcdn') || u.includes('snapcdn') || u.includes('cdninstagram') || u.includes('fbcdn')) && !u.includes('javascript:')) {
                             links.push({ url: u, width: 720, height: 1280 });
                         }
                     }
 
                     if (links.length > 0) {
-                        const thumbMatch = html.match(/<img[^>]+src="(https?:\/\/[^"]+)"/i);
+                        const thumbMatch = body.match(/<img[^>]+src="(https?:\/\/[^"]+)"/i);
                         return {
                             videos: links,
                             thumb: thumbMatch ? decodeIgStr(thumbMatch[1]) : '',
@@ -642,9 +857,11 @@
                     }
                 } catch (e) {}
             }
+
             return null;
         }
 
+        // EKSEKUSI UTAMA (3 Lapisan Otomatis Tanpa Login)
         async function mulaiCariVideo() {
             const rawUrl = document.getElementById('igUrl').value.trim();
             if (!rawUrl || !rawUrl.includes('instagram.com')) {
@@ -654,42 +871,155 @@
 
             const btn = document.getElementById('btnCari');
             btn.disabled = true;
-            setStatus('Menganalisis tautan tanpa login...', '#ffca28');
 
             try {
-                const resolvedUrl = await resolveShareLink(rawUrl);
-                const shortcode = ekstrakShortcode(resolvedUrl);
+                setStatus('1/3 Melacak tautan asli Instagram...', '#ffca28');
+                const resolved = await resolveShareLinkPaksa(rawUrl);
+                let shortcode = resolved.shortcode;
+                let canonicalUrl = resolved.canonicalUrl;
 
-                let hasil = null;
-
-                // Coba Jalur 1: Embed Publik Instagram
-                try {
-                    hasil = await jalurEmbedPublik(shortcode);
-                } catch (e) {}
-
-                // Coba Jalur 2: GraphQL Tamu Instagram
-                if (!hasil) {
-                    try {
-                        hasil = await jalurGraphqlTamu(shortcode);
-                    } catch (e) {}
-                }
-
-                // Coba Jalur 3: Ekstraktor Web via Native HTTP
-                if (!hasil) {
-                    hasil = await jalurEkstraktorWeb(resolvedUrl);
-                }
-
-                if (hasil && hasil.videos && hasil.videos.length > 0) {
+                setStatus('2/3 Menarik stream video lewat mesin Chromium...', '#ffca28');
+                const hasilWeb = await mesinWebViewTanpaLogin(canonicalUrl, shortcode);
+                if (hasilWeb && hasilWeb.videos && hasilWeb.videos.length > 0) {
                     setStatus('');
-                    tampilkanBottomSheet(hasil);
-                } else {
-                    setStatus('Video tidak ditemukan. Pastikan postingan bersifat publik dan berupa video/Reels.', '#ff5252');
+                    tampilkanBottomSheet(hasilWeb);
+                    return;
                 }
+                if (hasilWeb && hasilWeb.shortcode && !shortcode) {
+                    shortcode = hasilWeb.shortcode;
+                    canonicalUrl = `https://www.instagram.com/reel/${shortcode}/`;
+                }
+
+                setStatus('3/3 Menarik video lewat jalur cadangan & unpacker...', '#ffca28');
+                const hasilHttp = await mesinHttpPaksa(shortcode, canonicalUrl);
+                if (hasilHttp && hasilHttp.videos && hasilHttp.videos.length > 0) {
+                    setStatus('');
+                    tampilkanBottomSheet(hasilHttp);
+                    return;
+                }
+
+                setStatus(
+                    'Jaringan atau IP saat ini membatasi penarikan otomatis. Gunakan tombol di bawah untuk menyadap video langsung dari pemutar:',
+                    '#ff6b8b',
+                    true
+                );
             } catch (err) {
-                setStatus('Gagal mengambil video: ' + err.message, '#ff5252');
+                setStatus('Terjadi kendala: ' + err.message, '#ff5252', true);
             } finally {
                 btn.disabled = false;
             }
+        }
+
+        // LAPISAN 4: MODE PAKSA (Buka Browser + Injeksi Penyadap Stream Video)
+        function modePaksaTangkap() {
+            const rawUrl = document.getElementById('igUrl').value.trim();
+            if (!rawUrl || !rawUrl.includes('instagram.com')) {
+                setStatus('Tempel tautan Instagram terlebih dahulu sebelum menjalankan Mode Paksa!', '#ff5252');
+                return;
+            }
+
+            if (!window.cordova || !cordova.InAppBrowser) {
+                setStatus('Mode Paksa hanya berjalan di aplikasi Android.', '#ff5252');
+                return;
+            }
+
+            setStatus('Membuka Mode Paksa... Putar videonya jika belum otomatis terdeteksi.', '#ffca28');
+            const win = cordova.InAppBrowser.open(
+                rawUrl.split('?')[0],
+                '_blank',
+                'location=yes,zoom=no,clearcache=no,clearsessioncache=no'
+            );
+
+            let selesai = false;
+            const snifferCode = `
+                (function() {
+                    if (window.__insaverSnifferActive) return;
+                    window.__insaverSnifferActive = true;
+                    window.__insaverCaptured = '';
+
+                    var bar = document.createElement('div');
+                    bar.id = 'insaver-bar';
+                    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;right:14px;z-index:2147483647;background:#1c1c21;color:#fff;border:2px solid #ff2a5f;border-radius:14px;padding:13px 16px;font-family:sans-serif;font-size:13px;font-weight:700;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,0.75);';
+                    bar.innerText = 'InSaver Sniffer: Mencari stream video...';
+                    document.body.appendChild(bar);
+
+                    function kirimHasil(mp4List) {
+                        if (!mp4List || mp4List.length === 0) return;
+                        var thumb = '';
+                        var metaImg = document.querySelector('meta[property="og:image"]');
+                        if (metaImg) thumb = metaImg.content || '';
+                        bar.style.background = '#00c853';
+                        bar.style.borderColor = '#00e676';
+                        bar.innerText = 'Video Tertangkap! Mengirim ke InSaver...';
+                        window.__insaverCaptured = JSON.stringify({
+                            videos: mp4List.map(function(u) { return { url: u, width: 720, height: 1280 }; }),
+                            thumb: thumb,
+                            username: '@instagram',
+                            caption: 'Video Instagram (Mode Paksa)'
+                        });
+                    }
+
+                    function pindaiDom() {
+                        var found = [];
+                        var vids = document.querySelectorAll('video, video source');
+                        for (var i = 0; i < vids.length; i++) {
+                            var s = vids[i].currentSrc || vids[i].src || '';
+                            if (s.indexOf('http') === 0 && s.indexOf('blob:') !== 0) found.push(s);
+                        }
+                        if (window.performance && performance.getEntriesByType) {
+                            var res = performance.getEntriesByType('resource') || [];
+                            for (var j = 0; j < res.length; j++) {
+                                var n = res[j].name || '';
+                                if (n.indexOf('.mp4') !== -1 && n.indexOf('http') === 0) found.push(n);
+                            }
+                        }
+                        var html = document.documentElement.innerHTML || '';
+                        var m = html.match(/https:\\\\/\\\\/[^"'\\\\s]+\\.mp4[^"'\\\\s]*/g);
+                        if (m) {
+                            for (var k = 0; k < m.length; k++) {
+                                found.push(m[k].replace(/\\\\\\//g, '/').replace(/\\\\u0026/g, '&'));
+                            }
+                        }
+                        if (found.length > 0) {
+                            kirimHasil(found);
+                        }
+                    }
+
+                    setInterval(pindaiDom, 1000);
+                    pindaiDom();
+                })();
+            `;
+
+            const pollTimer = setInterval(() => {
+                if (selesai) {
+                    clearInterval(pollTimer);
+                    return;
+                }
+                win.executeScript({ code: 'window.__insaverCaptured || ""' }, function (res) {
+                    if (selesai) return;
+                    if (res && res[0]) {
+                        try {
+                            const parsed = JSON.parse(res[0]);
+                            if (parsed && parsed.videos && parsed.videos.length > 0) {
+                                selesai = true;
+                                clearInterval(pollTimer);
+                                try { win.close(); } catch (e) {}
+                                setStatus('');
+                                tampilkanBottomSheet(parsed);
+                            }
+                        } catch (e) {}
+                    }
+                });
+            }, 800);
+
+            win.addEventListener('loadstop', function () {
+                win.executeScript({ code: snifferCode });
+            });
+
+            win.addEventListener('exit', function () {
+                selesai = true;
+                clearInterval(pollTimer);
+            });
         }
 
         function tampilkanBottomSheet(data) {
@@ -734,7 +1064,6 @@
             btnFinal.innerText = 'Unduh';
             document.getElementById('sheetBackdrop').classList.add('show');
 
-            // Ambil ukuran file asli di latar belakang
             daftarOpsiVideo.forEach((opt) => {
                 nativeRequest(opt.url, { method: 'head', headers: { 'User-Agent': BROWSER_UA }, timeout: 8 }).then(res => {
                     const headers = res.headers || {};
